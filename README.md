@@ -112,24 +112,6 @@ filesure-cin-checker/
 
 ---
 
-## Deploying to Vercel
-
-### Option A — GitHub + Vercel (Recommended)
-
-1. Push `index.html` and `README.md` to a GitHub repository.
-2. In [vercel.com](https://vercel.com/), click **Add New → Project** and import the repository.
-3. Set **Framework Preset** to **Other**, leave **Build Command** and **Output Directory** blank, and click **Deploy**.
-
-### Option B — Vercel Drop
-
-1. Open [vercel.com/drop](https://vercel.com/drop).
-2. Drag the project folder containing `index.html` onto the page.
-3. Click **Claim Project** and sign in to retain the live URL.
-
-*(Vercel's free Hobby plan is intended for personal, non-commercial use. The static build also deploys unchanged to Netlify Drop or GitHub Pages.)*
-
----
-
 ## Known Limitations & Potential Next Steps
 
 - **No live MCA registry lookup:** Format validation only. To show live `Active`/`Struck Off` status and directors in production, add a serverless proxy (e.g., Vercel `api/check.js`) calling an authorized MCA API or the `data.gov.in` RoC-wise Company Master Data snapshot (`4dbe5667-7b6b-41d7-82af-211562424d9a`) so API keys remain server-side.
