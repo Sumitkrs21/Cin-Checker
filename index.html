@@ -1,0 +1,2884 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CIN &amp; LLPIN Batch Decoder — FileSure</title>
+  <style>
+    :root {
+      --bg: #f5f7fb;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-secondary: #334155;
+      --muted: #64748b;
+      --brand: #1e40af;
+      --brand-hover: #1d4ed8;
+      --brand-soft: #eff6ff;
+      --brand-border: #bfdbfe;
+      --ok: #15803d;
+      --ok-bg: #ecfdf5;
+      --ok-border: #a7f3d0;
+      --warn: #b45309;
+      --warn-bg: #fffbeb;
+      --warn-border: #fde68a;
+      --err: #b91c1c;
+      --err-bg: #fef2f2;
+      --err-border: #fecaca;
+      --info: #1d4ed8;
+      --info-bg: #eff6ff;
+      --info-border: #bfdbfe;
+      --seg-1: #2563eb;
+      --seg-2: #6d28d9;
+      --seg-3: #0f766e;
+      --seg-4: #b45309;
+      --seg-5: #be185d;
+      --seg-6: #475569;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, "Helvetica Neue", Arial, sans-serif;
+      --radius: 12px;
+      --shadow: 0 1px 2px rgba(15, 23, 42, 0.05), 0 6px 20px rgba(15, 23, 42, 0.04);
+    }
+
+    [data-theme="dark"] {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-alt: #182235;
+      --border: #263246;
+      --border-strong: #374762;
+      --text: #f1f5f9;
+      --text-secondary: #cbd5e1;
+      --muted: #94a3b8;
+      --brand: #60a5fa;
+      --brand-hover: #93c5fd;
+      --brand-soft: #172554;
+      --brand-border: #1e40af;
+      --ok: #4ade80;
+      --ok-bg: #052e16;
+      --ok-border: #166534;
+      --warn: #fbbf24;
+      --warn-bg: #2e1f05;
+      --warn-border: #92400e;
+      --err: #f87171;
+      --err-bg: #2d0c0c;
+      --err-border: #991b1b;
+      --info: #93c5fd;
+      --info-bg: #172554;
+      --info-border: #1e40af;
+      --seg-1: #60a5fa;
+      --seg-2: #a78bfa;
+      --seg-3: #2dd4bf;
+      --seg-4: #fbbf24;
+      --seg-5: #f472b6;
+      --seg-6: #94a3b8;
+      --shadow: 0 2px 12px rgba(0, 0, 0, 0.45);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .topbar-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .brand-mark {
+      width: 36px;
+      height: 36px;
+      border-radius: 9px;
+      background: var(--brand);
+      color: #fff;
+      font-weight: 800;
+      font-size: 0.95rem;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      letter-spacing: -0.02em;
+    }
+
+    [data-theme="dark"] .brand-mark { color: #0b1120; }
+
+    .brand-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      line-height: 1.2;
+    }
+
+    .brand-sub {
+      font-size: 0.8rem;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .badge-quiet {
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: var(--brand);
+      background: var(--brand-soft);
+      border: 1px solid var(--brand-border);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 24px 20px 64px;
+    }
+
+    .intro {
+      margin-bottom: 18px;
+    }
+
+    .intro h1 {
+      margin: 0;
+      font-size: 1.65rem;
+      font-weight: 750;
+      letter-spacing: -0.025em;
+    }
+
+    .intro p {
+      margin: 6px 0 0;
+      color: var(--text-secondary);
+      font-size: 0.95rem;
+      max-width: 72ch;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      margin-bottom: 18px;
+      overflow: hidden;
+    }
+
+    .card-body {
+      padding: 20px;
+    }
+
+    .input-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .input-label {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .line-meta {
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .textarea-wrap {
+      position: relative;
+      border: 1.5px solid var(--border-strong);
+      border-radius: 10px;
+      background: var(--surface-alt);
+      transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+    }
+
+    .textarea-wrap:focus-within,
+    .textarea-wrap.dragover {
+      border-color: var(--brand);
+      box-shadow: 0 0 0 3px var(--brand-soft);
+      background: var(--surface);
+    }
+
+    #batchInput {
+      width: 100%;
+      min-height: 156px;
+      max-height: 360px;
+      resize: vertical;
+      border: 0;
+      background: transparent;
+      color: var(--text);
+      padding: 14px 16px;
+      font-family: var(--mono);
+      font-size: 0.92rem;
+      line-height: 1.65;
+      outline: none;
+    }
+
+    #batchInput::placeholder {
+      color: var(--muted);
+      font-family: var(--mono);
+    }
+
+    .toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.87rem;
+      font-weight: 550;
+      cursor: pointer;
+      transition: background 0.12s ease, border-color 0.12s ease, opacity 0.12s ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--surface-alt);
+      border-color: var(--muted);
+    }
+
+    .btn:focus-visible,
+    .pill-btn:focus-visible,
+    .row-toggle:focus-visible,
+    .kpi-btn:focus-visible,
+    .sort-btn:focus-visible,
+    .toggle-chip:has(input:focus-visible),
+    .page-jump-input:focus-visible {
+      outline: 2px solid var(--brand);
+      outline-offset: 2px;
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--brand);
+      border-color: var(--brand);
+      color: #ffffff;
+    }
+
+    [data-theme="dark"] .btn-primary { color: #0b1120; }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--brand-hover);
+      border-color: var(--brand-hover);
+    }
+
+    .btn-sm {
+      padding: 6px 11px;
+      font-size: 0.81rem;
+    }
+
+    .banner {
+      margin-top: 12px;
+      padding: 10px 14px;
+      border-radius: 9px;
+      font-size: 0.86rem;
+      border: 1px solid var(--info-border);
+      background: var(--info-bg);
+      color: var(--info);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .banner.warn {
+      background: var(--warn-bg);
+      border-color: var(--warn-border);
+      color: var(--warn);
+    }
+
+    .banner.err {
+      background: var(--err-bg);
+      border-color: var(--err-border);
+      color: var(--err);
+    }
+
+    .outdated-banner {
+      margin-top: 0;
+      margin-bottom: 14px;
+    }
+
+    .outdated {
+      opacity: 0.58;
+      transition: opacity 0.15s ease;
+    }
+
+    .progress-wrap {
+      margin-top: 12px;
+    }
+
+    .progress-track {
+      height: 6px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--brand);
+      transition: width 0.1s linear;
+    }
+
+    .progress-label {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 18px;
+      transition: opacity 0.15s ease;
+    }
+
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+      text-align: left;
+      font-family: inherit;
+      color: inherit;
+      width: 100%;
+    }
+
+    .kpi-btn {
+      cursor: pointer;
+      transition: border-color 0.12s ease, background 0.12s ease, box-shadow 0.12s ease;
+    }
+
+    .kpi-btn:hover {
+      border-color: var(--brand);
+      background: var(--surface-alt);
+    }
+
+    .kpi-btn.active {
+      border-color: var(--brand);
+      box-shadow: 0 0 0 2px var(--brand-soft);
+      background: var(--brand-soft);
+    }
+
+    .kpi-label {
+      display: block;
+      font-size: 0.73rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+
+    .kpi-value {
+      display: block;
+      font-size: 1.45rem;
+      font-weight: 750;
+      font-variant-numeric: tabular-nums;
+      margin-top: 2px;
+      letter-spacing: -0.02em;
+    }
+
+    .kpi.ok .kpi-value { color: var(--ok); }
+    .kpi.warn .kpi-value { color: var(--warn); }
+    .kpi.err .kpi-value { color: var(--err); }
+
+    .results-toolbar {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px 12px;
+      background: var(--surface-alt);
+    }
+
+    .filter-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .pill-btn {
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text-secondary);
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.12s ease;
+    }
+
+    .pill-btn:hover { border-color: var(--brand); color: var(--brand); }
+
+    .pill-btn.active {
+      background: var(--brand);
+      border-color: var(--brand);
+      color: #fff;
+    }
+
+    [data-theme="dark"] .pill-btn.active { color: #0b1120; }
+
+    .toggle-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border: 1px solid var(--border-strong);
+      border-radius: 999px;
+      background: var(--surface);
+      color: var(--text-secondary);
+      font-size: 0.79rem;
+      font-weight: 550;
+      cursor: pointer;
+      user-select: none;
+      white-space: nowrap;
+    }
+
+    .toggle-chip input {
+      margin: 0;
+      accent-color: var(--brand);
+      cursor: pointer;
+    }
+
+    .search-export {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      flex: 1 1 380px;
+      justify-content: flex-end;
+    }
+
+    #searchInput {
+      min-width: 190px;
+      flex: 1 1 190px;
+      max-width: 280px;
+      padding: 7px 11px;
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.85rem;
+      font-family: inherit;
+      outline: none;
+    }
+
+    #searchInput:focus {
+      border-color: var(--brand);
+      box-shadow: 0 0 0 3px var(--brand-soft);
+    }
+
+    .copy-hint {
+      flex: 1 0 100%;
+      font-size: 0.78rem;
+      color: var(--muted);
+      line-height: 1.4;
+      text-align: right;
+    }
+
+    .print-only {
+      display: none;
+    }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      transition: opacity 0.15s ease;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+    }
+
+    thead th {
+      text-align: left;
+      padding: 11px 12px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.045em;
+      color: var(--muted);
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+      white-space: nowrap;
+      user-select: none;
+    }
+
+    .sort-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: transparent;
+      border: 0;
+      padding: 2px 4px;
+      margin: -2px -4px;
+      border-radius: 4px;
+      font: inherit;
+      letter-spacing: inherit;
+      text-transform: inherit;
+      color: inherit;
+      cursor: pointer;
+    }
+
+    .sort-btn:hover { color: var(--brand); }
+
+    .sort-ind {
+      font-size: 0.7rem;
+      opacity: 0.55;
+    }
+
+    thead th[aria-sort="ascending"] .sort-btn,
+    thead th[aria-sort="descending"] .sort-btn {
+      color: var(--brand);
+    }
+
+    thead th[aria-sort="ascending"] .sort-ind,
+    thead th[aria-sort="descending"] .sort-ind {
+      opacity: 1;
+    }
+
+    tbody tr.data-row {
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+      transition: background 0.1s ease;
+    }
+
+    tbody tr.data-row:hover { background: var(--surface-alt); }
+    tbody tr.data-row.expanded { background: var(--brand-soft); }
+
+    tbody td {
+      padding: 11px 12px;
+      vertical-align: top;
+      color: var(--text-secondary);
+    }
+
+    .row-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: transparent;
+      border: 0;
+      padding: 2px 4px;
+      margin: -2px -4px;
+      border-radius: 5px;
+      font-family: var(--mono);
+      font-size: 0.86rem;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-secondary);
+      cursor: pointer;
+      line-height: 1.4;
+    }
+
+    .row-toggle:hover {
+      color: var(--brand);
+      background: var(--brand-soft);
+    }
+
+    .row-chevron {
+      display: inline-block;
+      font-size: 0.72rem;
+      color: var(--muted);
+      transition: transform 0.14s ease, color 0.14s ease;
+    }
+
+    .row-toggle[aria-expanded="true"] .row-chevron {
+      transform: rotate(90deg);
+      color: var(--brand);
+    }
+
+    .mono {
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .id-cell {
+      font-family: var(--mono);
+      font-weight: 600;
+      color: var(--text);
+      font-size: 0.84rem;
+      word-break: break-all;
+    }
+
+    .id-sub {
+      font-family: var(--sans);
+      font-size: 0.74rem;
+      color: var(--muted);
+      font-weight: 400;
+      margin-top: 2px;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 0.73rem;
+      font-weight: 700;
+      border: 1px solid transparent;
+      white-space: nowrap;
+    }
+
+    .status-pill.valid { background: var(--ok-bg); color: var(--ok); border-color: var(--ok-border); }
+    .status-pill.warning { background: var(--warn-bg); color: var(--warn); border-color: var(--warn-border); }
+    .status-pill.invalid { background: var(--err-bg); color: var(--err); border-color: var(--err-border); }
+    .status-pill.dup { background: var(--info-bg); color: var(--info); border-color: var(--info-border); margin-left: 4px; }
+
+    .entity-tag {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      color: var(--text);
+      white-space: nowrap;
+    }
+
+    .entity-tag.unknown {
+      color: var(--muted);
+      border-style: dashed;
+    }
+
+    .issue-text {
+      font-size: 0.78rem;
+      line-height: 1.4;
+      margin-top: 3px;
+    }
+
+    .issue-text.err { color: var(--err); }
+    .issue-text.warn { color: var(--warn); }
+
+    tr.detail-row td {
+      padding: 0;
+      background: var(--surface-alt);
+      border-bottom: 1px solid var(--border-strong);
+    }
+
+    .detail-panel {
+      padding: 16px 20px;
+    }
+
+    .seg-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .seg-chip {
+      border: 1px solid var(--border-strong);
+      border-top-width: 3px;
+      border-radius: 8px;
+      background: var(--surface);
+      padding: 8px 11px;
+      min-width: 112px;
+      flex: 1 1 130px;
+    }
+
+    .seg-chip.bad {
+      border-color: var(--err);
+      background: var(--err-bg);
+    }
+
+    .seg-chip.legacy {
+      border-color: var(--warn);
+      background: var(--warn-bg);
+    }
+
+    .seg-chip[data-seg="listing"] { border-top-color: var(--seg-1); }
+    .seg-chip[data-seg="nic"] { border-top-color: var(--seg-2); }
+    .seg-chip[data-seg="roc"] { border-top-color: var(--seg-3); }
+    .seg-chip[data-seg="year"] { border-top-color: var(--seg-4); }
+    .seg-chip[data-seg="companyClass"] { border-top-color: var(--seg-5); }
+    .seg-chip[data-seg="regNo"] { border-top-color: var(--seg-6); }
+
+    .seg-val {
+      font-family: var(--mono);
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .seg-name {
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .seg-desc {
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      margin-top: 3px;
+    }
+
+    .msg-list {
+      margin: 0;
+      padding-left: 18px;
+      font-size: 0.84rem;
+    }
+
+    .msg-list li { margin-bottom: 4px; }
+    .msg-list li.err { color: var(--err); }
+    .msg-list li.warn { color: var(--warn); }
+    .msg-list li.note { color: var(--text-secondary); }
+
+    .empty-state {
+      padding: 44px 20px;
+      text-align: center;
+      color: var(--muted);
+    }
+
+    .empty-state h2 {
+      margin: 0 0 6px;
+      font-size: 1.05rem;
+      color: var(--text);
+    }
+
+    .empty-state p {
+      margin: 0 auto 16px;
+      font-size: 0.9rem;
+      max-width: 48ch;
+    }
+
+    .pagination {
+      padding: 12px 18px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .page-jump {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .page-jump-input {
+      width: 64px;
+      padding: 5px 7px;
+      border: 1px solid var(--border-strong);
+      border-radius: 7px;
+      background: var(--surface);
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 0.81rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    footer {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 20px 36px;
+      color: var(--muted);
+      font-size: 0.8rem;
+      line-height: 1.6;
+    }
+
+    footer strong { color: var(--text-secondary); }
+
+    .hidden { display: none !important; }
+
+    @media (max-width: 1024px) {
+      .kpi-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 768px) {
+      .topbar-inner { padding: 12px 14px; }
+      .badge-quiet { display: none; }
+      .container { padding: 16px 12px 48px; }
+      .intro h1 { font-size: 1.35rem; }
+      .card-body { padding: 14px; }
+      .kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+      }
+      .kpi { padding: 10px 12px; }
+      .kpi-value { font-size: 1.25rem; }
+      .results-toolbar { padding: 12px 14px; }
+      .search-export { justify-content: flex-start; width: 100%; }
+      #searchInput { max-width: none; }
+      .copy-hint { text-align: left; }
+
+      .table-wrap { overflow-x: visible; }
+      table, tbody { display: block; width: 100%; }
+      thead { display: none; }
+      tbody tr.data-row {
+        display: block;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        margin: 10px 12px;
+        padding: 10px 12px;
+        background: var(--surface);
+      }
+      tbody tr.data-row td {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 12px;
+        padding: 5px 0;
+        border-bottom: 1px dashed var(--border);
+        text-align: right;
+      }
+      tbody tr.data-row td:last-child { border-bottom: none; }
+      tbody tr.data-row td::before {
+        content: attr(data-label);
+        font-size: 0.72rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--muted);
+        text-align: left;
+        flex-shrink: 0;
+      }
+      tr.detail-row {
+        display: block;
+        margin: -6px 12px 12px;
+      }
+      tr.detail-row td {
+        display: block;
+        border: 1px solid var(--border-strong);
+        border-top: 0;
+        border-radius: 0 0 10px 10px;
+      }
+      .detail-panel { padding: 12px; }
+    }
+
+    @media print {
+      body { background: #fff; color: #000; }
+      .topbar, .input-card, .results-toolbar, .pagination, .no-print, .row-chevron, .sort-ind { display: none !important; }
+      .container { max-width: none; padding: 0; }
+      .card { box-shadow: none; border: 1px solid #cbd5e1; overflow: visible !important; }
+      .table-wrap { overflow: visible !important; }
+      .print-only {
+        display: block !important;
+        padding: 8px 12px;
+        border-bottom: 1px solid #cbd5e1;
+        font-size: 0.78rem;
+        color: #334155;
+      }
+      .kpi-grid { grid-template-columns: repeat(7, 1fr); gap: 6px; }
+      .kpi { border: 1px solid #cbd5e1; padding: 6px 8px; }
+      .kpi-value { font-size: 1.05rem; }
+      table { display: table !important; width: 100% !important; font-size: 0.78rem; }
+      thead { display: table-header-group !important; }
+      tbody { display: table-row-group !important; }
+      tbody tr.data-row {
+        display: table-row !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        border: 0 !important;
+        page-break-inside: avoid;
+      }
+      tbody tr.data-row td {
+        display: table-cell !important;
+        text-align: left !important;
+        padding: 6px 8px !important;
+        border-bottom: 1px solid #cbd5e1 !important;
+      }
+      tbody tr.data-row td::before { display: none !important; }
+      tr.detail-row { display: table-row !important; margin: 0 !important; page-break-inside: avoid; }
+      tr.detail-row td { display: table-cell !important; border: 1px solid #cbd5e1 !important; }
+      .row-toggle, .sort-btn { padding: 0; margin: 0; color: #000; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">FS</div>
+        <div style="min-width:0;">
+          <div class="brand-title">FileSure</div>
+          <div class="brand-sub">CIN &amp; LLPIN Batch Decoder — Corporate Registry Utility</div>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <span class="badge-quiet">Runs 100% locally in your browser</span>
+        <button type="button" id="themeBtn" class="btn btn-sm">Dark mode</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="intro">
+      <h1>CIN &amp; LLPIN Batch Decoder</h1>
+      <p>
+        Paste a list of Indian Corporate Identity Numbers (21 characters) or LLPINs (e.g., <span class="mono">AAA-1234</span>), one per line, or drop a CSV/TXT file. Instantly see validity, exact segment errors, entity type, listing status, State/ROC (including the February 2026 split codes), incorporation year, and company class.
+      </p>
+    </section>
+
+    <section class="card input-card">
+      <div class="card-body">
+        <div class="input-header">
+          <label for="batchInput" class="input-label">Paste CINs or LLPINs (one per line)</label>
+          <span id="lineMeta" class="line-meta">0 lines</span>
+        </div>
+
+        <div id="dropZone" class="textarea-wrap">
+          <textarea
+            id="batchInput"
+            spellcheck="false"
+            autocomplete="off"
+            placeholder="L17110MH1973PLC019786&#10;L85110KA1981PLC013115&#10;U62013MH2023PTC411571&#10;AAA-1234"
+          ></textarea>
+        </div>
+
+        <div class="toolbar">
+          <div class="btn-group">
+            <button type="button" id="decodeBtn" class="btn btn-primary">Decode List</button>
+            <button type="button" id="sampleBtn" class="btn">Load Sample</button>
+            <button type="button" id="pasteBtn" class="btn">Paste</button>
+            <button type="button" id="uploadBtn" class="btn">Upload CSV/TXT</button>
+            <input type="file" id="fileInput" accept=".csv,.txt,.tsv,text/csv,text/plain,text/tab-separated-values" class="hidden" />
+            <button type="button" id="clearBtn" class="btn">Clear</button>
+          </div>
+          <span style="font-size:0.78rem;color:var(--muted);">
+            Auto-decodes up to 2,500 lines (processes first 25,000). Click any row or press Enter/Space on the row button to inspect segments.
+          </span>
+        </div>
+
+        <div id="largeInputBanner" class="banner warn hidden">
+          <span id="largeInputText"></span>
+          <button type="button" id="decodeNowBtn" class="btn btn-sm btn-primary">Decode Now</button>
+        </div>
+
+        <div id="csvNoticeBanner" class="banner hidden">
+          <span id="csvNoticeText"></span>
+        </div>
+
+        <div id="progressWrap" class="progress-wrap hidden">
+          <div class="progress-track">
+            <div id="progressFill" class="progress-fill"></div>
+          </div>
+          <div id="progressLabel" class="progress-label">Decoding…</div>
+        </div>
+      </div>
+    </section>
+
+    <div id="outdatedBanner" class="banner warn outdated-banner hidden" role="status" aria-live="polite">
+      <span id="outdatedBannerText"></span>
+      <button type="button" id="outdatedDecodeBtn" class="btn btn-sm btn-primary">Decode List</button>
+    </div>
+
+    <section id="kpiStrip" class="kpi-grid hidden" role="group" aria-label="Batch summary filters">
+      <button type="button" class="kpi kpi-btn active" data-filter="all" aria-pressed="true" aria-controls="resultsTable">
+        <span class="kpi-label">Total</span><span id="kpiTotal" class="kpi-value">0</span>
+      </button>
+      <button type="button" class="kpi kpi-btn ok" data-filter="Valid" aria-pressed="false" aria-controls="resultsTable">
+        <span class="kpi-label">Valid</span><span id="kpiValid" class="kpi-value">0</span>
+      </button>
+      <button type="button" class="kpi kpi-btn warn" data-filter="Warning" aria-pressed="false" aria-controls="resultsTable">
+        <span class="kpi-label">Warnings</span><span id="kpiWarnings" class="kpi-value">0</span>
+      </button>
+      <button type="button" class="kpi kpi-btn err" data-filter="Invalid" aria-pressed="false" aria-controls="resultsTable">
+        <span class="kpi-label">Invalid</span><span id="kpiInvalid" class="kpi-value">0</span>
+      </button>
+      <button type="button" class="kpi kpi-btn" data-filter="Company" aria-pressed="false" aria-controls="resultsTable">
+        <span class="kpi-label">Companies</span><span id="kpiCompanies" class="kpi-value">0</span>
+      </button>
+      <button type="button" class="kpi kpi-btn" data-filter="LLP" aria-pressed="false" aria-controls="resultsTable">
+        <span class="kpi-label">LLPs</span><span id="kpiLlps" class="kpi-value">0</span>
+      </button>
+      <button type="button" class="kpi kpi-btn" data-filter="Unknown" aria-pressed="false" aria-controls="resultsTable">
+        <span class="kpi-label">Unknown</span><span id="kpiUnknown" class="kpi-value">0</span>
+      </button>
+    </section>
+
+    <section id="resultsCard" class="card">
+      <div id="resultsToolbar" class="results-toolbar hidden">
+        <div class="filter-pills" id="filterPills" role="group" aria-label="Filter decoded results">
+          <button type="button" class="pill-btn active" data-filter="all" aria-pressed="true" aria-controls="resultsTable">All</button>
+          <button type="button" class="pill-btn" data-filter="Valid" aria-pressed="false" aria-controls="resultsTable">Valid</button>
+          <button type="button" class="pill-btn" data-filter="Warning" aria-pressed="false" aria-controls="resultsTable">Warnings</button>
+          <button type="button" class="pill-btn" data-filter="Invalid" aria-pressed="false" aria-controls="resultsTable">Invalid</button>
+          <button type="button" class="pill-btn" data-filter="Company" aria-pressed="false" aria-controls="resultsTable">Companies</button>
+          <button type="button" class="pill-btn" data-filter="LLP" aria-pressed="false" aria-controls="resultsTable">LLPs</button>
+          <button type="button" class="pill-btn" data-filter="Unknown" aria-pressed="false" aria-controls="resultsTable">Unknown</button>
+          <button type="button" class="pill-btn" data-filter="Duplicate" aria-pressed="false" aria-controls="resultsTable">Duplicates</button>
+          <label class="toggle-chip">
+            <input type="checkbox" id="hideDupToggle" />
+            <span>Hide duplicates</span>
+          </label>
+        </div>
+
+        <div class="search-export">
+          <input type="search" id="searchInput" aria-label="Search decoded results" placeholder="Search code, state, type, error…" />
+          <button type="button" id="copyValidBtn" class="btn btn-sm" title="Copies unique Valid IDs only — excludes duplicates, warnings, and invalid rows.">Copy Unique Valid</button>
+          <button type="button" id="copyErrorsBtn" class="btn btn-sm" title="Copies invalid rows with line number and error reasons (tab-separated, formula-safe).">Copy Errors</button>
+          <button type="button" id="exportCsvBtn" class="btn btn-sm">Export CSV</button>
+          <button type="button" id="printBtn" class="btn btn-sm" title="Prints all filtered rows across every page">Print</button>
+        </div>
+
+        <div id="copyHint" class="copy-hint"></div>
+        <span id="filterLiveStatus" class="sr-only" aria-live="polite"></span>
+      </div>
+
+      <div id="emptyState" class="empty-state">
+        <h2>No identifiers decoded yet</h2>
+        <p>
+          Paste CINs or LLPINs above to validate formatting, detect duplicates and lookalike characters (<span class="mono">O</span>/<span class="mono">0</span>, <span class="mono">I</span>/<span class="mono">1</span>), and decode each entry offline.
+        </p>
+        <button type="button" id="emptySampleBtn" class="btn btn-primary">Try Sample Batch</button>
+      </div>
+
+      <div id="noMatchesState" class="empty-state hidden">
+        <h2>No rows match the current filter</h2>
+        <p>Try clearing your search query, toggling Hide duplicates, or switching back to the All filter.</p>
+        <button type="button" id="resetFiltersBtn" class="btn">Reset Filters</button>
+      </div>
+
+      <div id="printMeta" class="print-only"></div>
+
+      <div id="tableWrap" class="table-wrap hidden">
+        <table id="resultsTable">
+          <thead>
+            <tr>
+              <th class="sortable" data-sort="lineNo" aria-sort="ascending">
+                <button type="button" class="sort-btn" data-sort="lineNo" data-label="line number"># <span class="sort-ind" aria-hidden="true">↑</span></button>
+              </th>
+              <th class="sortable" data-sort="normalized" aria-sort="none">
+                <button type="button" class="sort-btn" data-sort="normalized" data-label="Identifier">Identifier <span class="sort-ind" aria-hidden="true">↕</span></button>
+              </th>
+              <th class="sortable" data-sort="status" aria-sort="none">
+                <button type="button" class="sort-btn" data-sort="status" data-label="Status">Status <span class="sort-ind" aria-hidden="true">↕</span></button>
+              </th>
+              <th class="sortable" data-sort="entityType" aria-sort="none">
+                <button type="button" class="sort-btn" data-sort="entityType" data-label="Entity">Entity <span class="sort-ind" aria-hidden="true">↕</span></button>
+              </th>
+              <th>Listed</th>
+              <th class="sortable" data-sort="state" aria-sort="none">
+                <button type="button" class="sort-btn" data-sort="state" data-label="State / ROC">State / ROC <span class="sort-ind" aria-hidden="true">↕</span></button>
+              </th>
+              <th class="sortable" data-sort="year" aria-sort="none">
+                <button type="button" class="sort-btn" data-sort="year" data-label="Year">Year <span class="sort-ind" aria-hidden="true">↕</span></button>
+              </th>
+              <th class="sortable" data-sort="companyType" aria-sort="none">
+                <button type="button" class="sort-btn" data-sort="companyType" data-label="Company Type">Company Type <span class="sort-ind" aria-hidden="true">↕</span></button>
+              </th>
+            </tr>
+          </thead>
+          <tbody id="resultsBody"></tbody>
+        </table>
+      </div>
+
+      <div id="paginationBar" class="pagination hidden">
+        <span id="pageInfo"></span>
+        <div class="btn-group">
+          <button type="button" id="prevPageBtn" class="btn btn-sm">Previous</button>
+          <div class="page-jump">
+            <label for="pageJumpInput">Page</label>
+            <input type="number" id="pageJumpInput" class="page-jump-input" min="1" step="1" value="1" aria-label="Jump to page number" />
+            <button type="button" id="pageJumpBtn" class="btn btn-sm">Go</button>
+          </div>
+          <button type="button" id="nextPageBtn" class="btn btn-sm">Next</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <strong>Verification note:</strong> This decoder validates <em>structure and code rules only</em>—it does not connect to live MCA servers or confirm whether a company is currently Active or Struck Off. Always confirm live status, directors, and filings on <strong>mca.gov.in</strong> (<em>MCA Services → FO Services → Find CIN / Master Data Services</em>). ROC code list includes the five split codes (<span class="mono">DC</span>, <span class="mono">UW</span>, <span class="mono">MR</span>, <span class="mono">ME</span>, <span class="mono">WR</span>) notified effective 16 Feb 2026 under S.O. 4850(E).
+  </footer>
+
+  <script>
+    "use strict";
+
+    // Dynamic year bounds
+    const CURRENT_YEAR = new Date().getFullYear();
+    const NEXT_YEAR = CURRENT_YEAR + 1;
+    const MIN_YEAR = 1850;
+    const AUTO_DECODE_LIMIT = 2500;
+    const MAX_INPUT_LINES = 25000;
+    const CHUNK_SIZE = 400;
+    const PAGE_SIZE = 50;
+    const DELIMITER_CANDIDATES = [",", "\t", ";"];
+    const DELIMITER_LABELS = {
+      ",": "CSV",
+      ";": "semicolon-separated",
+      "\t": "tab-separated"
+    };
+    const DETECT_DATA_SAMPLE_LIMIT = 200;
+
+    // Prefix stripping for CIN:, LLPIN -, FCRN:, ID:, and leading =
+    const PREFIX_RE = /^(?:(?:CIN|LLPIN|FCRN|ID)\s*[:=\-–—]\s*|(?:CIN|LLPIN|FCRN|ID)\s+|=\s*)/i;
+
+    // Header-like word requirement in target column for unrecognised headers
+    const HEADER_WORD_RE = /\b(?:CIN|LLPIN|ID|NAME|NUMBER|REF|REFERENCE)\b/;
+    // "NO" excluded so cells like "No ID", "No Name", or "No Ref" are not skipped as headers
+    // (common headers containing "No" — e.g. "CIN No", "Reg No", "MCA No" — remain in HEADER_SCORES).
+    const HEADER_VOCAB = new Set((
+      "CIN LLPIN LLP ID NAME NUMBER REF REFERENCE CODE " +
+      "COMPANY CLIENT CORPORATE ENTITY MCA REG REGISTRATION OF OR AND S"
+    ).split(" "));
+
+    // Structural regexes
+    const LLPIN_SHAPE_RE = /^[A-Z]{3}-?\d{4}$/;
+    const CIN_SHAPE_RE = /^[A-Z]\d{5}[A-Z]{2}\d{4}[A-Z]{3}\d{6}$/;
+    const NEAR_CIN_RE = /^[LU].{20}$/;
+    const FCRN_RE = /^F\d{3,10}$/;
+    const PAN_RE = /^[A-Z]{5}\d{4}[A-Z]$/;
+    const GSTIN_RE = /^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
+
+    const HEADER_SCORES = new Map([
+      ["CIN", 3],
+      ["LLPIN", 3],
+      ["CIN LLPIN", 3],
+      ["CIN OR LLPIN", 3],
+      ["CINORLLPIN", 3],
+      ["COMPANY CIN", 3],
+      ["COMPANY CIN NO", 3],
+      ["COMPANY CIN NUMBER", 3],
+      ["CIN NO", 3],
+      ["CIN NUMBER", 3],
+      ["LLP LLPIN", 3],
+      ["LLPIN NO", 3],
+      ["LLPIN NUMBER", 3],
+      ["CORPORATE IDENTITY NO", 3],
+      ["CORPORATE IDENTITY NUMBER", 3],
+      ["CORPORATE IDENTIFICATION NO", 3],
+      ["CORPORATE IDENTIFICATION NUMBER", 3],
+      ["CORPORATEIDENTITYNUMBER", 3],
+      ["REG NO", 2],
+      ["REG NUMBER", 2],
+      ["REGISTRATION NO", 2],
+      ["REGISTRATION NUMBER", 2],
+      ["REGISTRATIONNUMBER", 2],
+      ["COMPANY REG NO", 2],
+      ["COMPANY REGISTRATION NO", 2],
+      ["COMPANY REGISTRATION NUMBER", 2],
+      ["ENTITY CIN", 2],
+      ["MCA NO", 2],
+      ["MCA NUMBER", 2],
+      ["CIN CODE", 2],
+      ["IDENTIFIER", 1],
+      ["ENTITY ID", 1],
+      ["ID", 1],
+      ["CODE", 1],
+      ["NUMBER", 1]
+    ]);
+
+    const LEGACY_ROC_REASONS = {
+      OR: { state: "Odisha", current: "OD" },
+      TG: { state: "Telangana", current: "TS" },
+      UR: { state: "Uttarakhand", current: "UT" }
+    };
+
+    const ROC_CODES = {
+      AN: { name: "Andaman and Nicobar Islands" },
+      AP: { name: "Andhra Pradesh" },
+      AR: { name: "Arunachal Pradesh" },
+      AS: { name: "Assam" },
+      BR: { name: "Bihar" },
+      CH: { name: "Chandigarh" },
+      CT: { name: "Chhattisgarh" },
+      DN: { name: "Dadra and Nagar Haveli" },
+      DD: { name: "Daman and Diu" },
+      DL: { name: "Delhi (ROC Delhi-I)" },
+      DC: { name: "Delhi (ROC Delhi-II)", is2026Split: true, note: "ROC Delhi-II code introduced effective 16 Feb 2026 under MCA notification S.O. 4850(E)." },
+      GA: { name: "Goa" },
+      GJ: { name: "Gujarat" },
+      HR: { name: "Haryana" },
+      HP: { name: "Himachal Pradesh" },
+      JK: { name: "Jammu and Kashmir" },
+      JH: { name: "Jharkhand" },
+      KA: { name: "Karnataka" },
+      KL: { name: "Kerala" },
+      LH: { name: "Ladakh", note: "Some older companies registered in Ladakh may carry JK." },
+      LD: { name: "Lakshadweep" },
+      MP: { name: "Madhya Pradesh" },
+      MH: { name: "Maharashtra (ROC Mumbai-I)" },
+      PN: { name: "Maharashtra (ROC Pune)" },
+      MR: { name: "Maharashtra (ROC Mumbai-II, Navi Mumbai)", is2026Split: true, note: "ROC Mumbai-II (Navi Mumbai) code introduced effective 16 Feb 2026 under S.O. 4850(E)." },
+      ME: { name: "Maharashtra (ROC Nagpur)", is2026Split: true, note: "ROC Nagpur code introduced effective 16 Feb 2026 under S.O. 4850(E)." },
+      MN: { name: "Manipur" },
+      ML: { name: "Meghalaya" },
+      MZ: { name: "Mizoram" },
+      NL: { name: "Nagaland" },
+      OD: { name: "Odisha" },
+      OR: { name: "Odisha (legacy)", isLegacy: true },
+      PY: { name: "Puducherry" },
+      PB: { name: "Punjab" },
+      RJ: { name: "Rajasthan" },
+      SK: { name: "Sikkim", note: "Some older Sikkim entities carry WB." },
+      TN: { name: "Tamil Nadu (ROC Chennai)" },
+      TZ: { name: "Tamil Nadu (ROC Coimbatore)" },
+      TS: { name: "Telangana" },
+      TG: { name: "Telangana (legacy)", isLegacy: true },
+      TR: { name: "Tripura" },
+      UP: { name: "Uttar Pradesh (ROC UP-I)" },
+      UW: { name: "Uttar Pradesh (ROC UP-II, Noida)", is2026Split: true, note: "ROC UP-II (Noida) code introduced effective 16 Feb 2026 under S.O. 4850(E)." },
+      UT: { name: "Uttarakhand" },
+      UR: { name: "Uttarakhand (legacy)", isLegacy: true },
+      WB: { name: "West Bengal (ROC Kolkata-I)" },
+      WR: { name: "West Bengal (ROC Kolkata-II)", is2026Split: true, note: "ROC Kolkata-II code introduced effective 16 Feb 2026 under S.O. 4850(E)." }
+    };
+
+    const CLASS_CODES = {
+      PTC: { name: "Private Limited Company", isPrivate: true },
+      PLC: { name: "Public Limited Company", isPrivate: false },
+      OPC: { name: "One Person Company", isPrivate: true },
+      NPL: { name: "Section 8 Not-for-Profit", isPrivate: false },
+      FTC: { name: "Foreign Subsidiary (Private)", isPrivate: true },
+      FLC: { name: "Foreign Subsidiary (Public)", isPrivate: false },
+      GOI: { name: "Central Government Company", isPrivate: false },
+      SGC: { name: "State Government Company", isPrivate: false },
+      GAP: { name: "Public Guarantee Company", isPrivate: false },
+      GAT: { name: "Private Guarantee Company", isPrivate: true },
+      ULL: { name: "Public Unlimited Company", isPrivate: false },
+      ULT: { name: "Private Unlimited Company", isPrivate: true }
+    };
+
+    const KNOWN_NIC = {
+      "62011": "Custom software development (NIC-2008)",
+      "62013": "Software support & maintenance (NIC-2008)",
+      "72900": "Other computer related activities (NIC-2004)",
+      "74999": "Other professional, scientific & technical activities",
+      "64200": "Holding company activities",
+      "46900": "Non-specialised wholesale trade",
+      "47110": "Retail sale in non-specialised stores",
+      "85110": "Legacy code (older records may retain legacy NIC mapping)"
+    };
+
+    const SAMPLE_INPUT = [
+      "L17110MH1973PLC019786",
+      "L85110KA1981PLC013115",
+      "U62013MH2023PTC411571",
+      "U62011UW2026PTC000001",
+      "U62013OR2010PTC012345",
+      "U62013TG2015PTC012345",
+      "U62013UR2012PTC012345",
+      `U62013MH${NEXT_YEAR}PTC012345`,
+      "AAA-1234",
+      "AAA1234",
+      "SHORT123",
+      "X17110MH1973PLC019786",
+      "L62013DL2022PTC123456",
+      "F01234"
+    ].join("\n");
+
+    function stripBom(text) {
+      return String(text ?? "").replace(/^\uFEFF/, "");
+    }
+
+    function countPhysicalLines(rawText) {
+      const text = stripBom(rawText);
+      if (!text) return 0;
+      return text.split(/\r\n|\r|\n/).length;
+    }
+
+    function stripIdentifierPrefix(value) {
+      const trimmed = String(value ?? "").trim();
+      const match = trimmed.match(PREFIX_RE);
+      if (!match) return { cleaned: trimmed, prefix: "" };
+      return {
+        cleaned: trimmed.slice(match[0].length).trim(),
+        prefix: match[0].trim()
+      };
+    }
+
+    function parseCsvRecords(rawText, delimiter) {
+      const text = stripBom(rawText);
+      const records = [];
+      let cells = [];
+      let current = "";
+      let inQuotes = false;
+      let afterClosingQuote = false;
+      let hadQuotes = false;
+      let fieldStarted = false;
+      let physicalLine = 1;
+      let recordStartLine = 1;
+      let recordHasNonWhitespace = false;
+
+      function pushField() {
+        cells.push(current.trim());
+        current = "";
+        afterClosingQuote = false;
+        fieldStarted = false;
+      }
+
+      function finalizeRecord() {
+        pushField();
+        const isBlank = !recordHasNonWhitespace && !hadQuotes && cells.length === 1 && cells[0] === "";
+        if (!isBlank) {
+          records.push({ cells, lineNo: recordStartLine, endLineNo: physicalLine });
+        }
+        cells = [];
+        hadQuotes = false;
+        recordHasNonWhitespace = false;
+      }
+
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+
+        if (inQuotes) {
+          if (ch === '"') {
+            if (text[i + 1] === '"') {
+              current += '"';
+              i += 1;
+            } else {
+              inQuotes = false;
+              afterClosingQuote = true;
+            }
+          } else if (ch === "\r") {
+            if (text[i + 1] === "\n") i += 1;
+            current += "\n";
+            physicalLine += 1;
+          } else if (ch === "\n") {
+            current += "\n";
+            physicalLine += 1;
+          } else {
+            current += ch;
+            if (!/\s/.test(ch)) recordHasNonWhitespace = true;
+          }
+          continue;
+        }
+
+        if (ch === "\r" || ch === "\n") {
+          finalizeRecord();
+          if (ch === "\r" && text[i + 1] === "\n") i += 1;
+          physicalLine += 1;
+          recordStartLine = physicalLine;
+        } else if (ch === delimiter) {
+          if (cells.length === 0 && !fieldStarted) recordStartLine = physicalLine;
+          recordHasNonWhitespace = true;
+          pushField();
+        } else if (ch === '"' && !fieldStarted) {
+          if (cells.length === 0) recordStartLine = physicalLine;
+          current = "";
+          inQuotes = true;
+          hadQuotes = true;
+          fieldStarted = true;
+        } else if (afterClosingQuote) {
+          if (ch !== " " && ch !== "\t") {
+            afterClosingQuote = false;
+            current += ch;
+            recordHasNonWhitespace = true;
+          }
+        } else if (!fieldStarted && (ch === " " || (ch === "\t" && delimiter !== "\t"))) {
+          current += ch;
+        } else {
+          if (cells.length === 0 && !fieldStarted) recordStartLine = physicalLine;
+          fieldStarted = true;
+          current += ch;
+          if (ch !== " " && ch !== "\t") recordHasNonWhitespace = true;
+        }
+      }
+
+      const unclosedQuote = inQuotes;
+      if (fieldStarted || hadQuotes || cells.length > 0 || current.trim() !== "") {
+        finalizeRecord();
+      }
+
+      return { records, delimiter, unclosedQuote };
+    }
+
+    function isIdentifierLike(cell) {
+      const { cleaned } = stripIdentifierPrefix(cell);
+      const compact = cleaned.toUpperCase().replace(/\s+/g, "");
+      return LLPIN_SHAPE_RE.test(compact) || CIN_SHAPE_RE.test(compact) || FCRN_RE.test(compact);
+    }
+
+    function detectDelimiter(rawText) {
+      const text = stripBom(rawText);
+      if (!text.trim()) return ",";
+
+      let sliceEnd = 0;
+      let linesSeen = 0;
+      while (sliceEnd < text.length && sliceEnd < 65536) {
+        const ch = text[sliceEnd];
+        if (ch === "\n") {
+          linesSeen += 1;
+          if (linesSeen >= 50 && sliceEnd >= 32768) {
+            sliceEnd += 1;
+            break;
+          }
+        }
+        sliceEnd += 1;
+      }
+      const sampleText = linesSeen >= 50 ? text.slice(0, sliceEnd) : text.slice(0, Math.min(text.length, 65536));
+      const truncated = sliceEnd < text.length;
+
+      let bestDelim = ",";
+      let bestScore = null;
+
+      for (const delim of DELIMITER_CANDIDATES) {
+        const { records, unclosedQuote } = parseCsvRecords(sampleText, delim);
+        const evalRecords = truncated && unclosedQuote && records.length > 1
+          ? records.slice(0, -1)
+          : records;
+
+        const colFreq = new Map();
+        let multiColRows = 0;
+        let idMatches = 0;
+
+        for (const rec of evalRecords) {
+          const cols = rec.cells.length;
+          if (cols > 1) {
+            multiColRows += 1;
+            colFreq.set(cols, (colFreq.get(cols) || 0) + 1);
+            for (const c of rec.cells) {
+              if (isIdentifierLike(c)) idMatches += 1;
+            }
+          }
+        }
+
+        let consistentMultiColRows = 0;
+        for (const count of colFreq.values()) {
+          if (count > consistentMultiColRows) consistentMultiColRows = count;
+        }
+
+        const candidate = { idMatches, consistentMultiColRows, multiColRows };
+        if (
+          !bestScore ||
+          candidate.idMatches > bestScore.idMatches ||
+          (candidate.idMatches === bestScore.idMatches && candidate.consistentMultiColRows > bestScore.consistentMultiColRows) ||
+          (candidate.idMatches === bestScore.idMatches &&
+            candidate.consistentMultiColRows === bestScore.consistentMultiColRows &&
+            candidate.multiColRows > bestScore.multiColRows)
+        ) {
+          bestScore = candidate;
+          bestDelim = delim;
+        }
+      }
+
+      return bestScore && bestScore.multiColRows > 0 ? bestDelim : ",";
+    }
+
+    function normalizeHeader(cell) {
+      return String(cell ?? "")
+        .toUpperCase()
+        .replace(/[,:;#(){}\[\]'"“”‘’._\-/\\]+/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
+    function getHeaderScore(cell) {
+      const upper = String(cell ?? "").toUpperCase();
+      const fullNorm = normalizeHeader(upper);
+      const withoutParens = normalizeHeader(
+        upper.replace(/\([^)]*\)/g, " ").replace(/\[[^\]]*\]/g, " ")
+      );
+      return Math.max(
+        HEADER_SCORES.get(fullNorm) || 0,
+        HEADER_SCORES.get(withoutParens) || 0
+      );
+    }
+
+    function isTargetHeaderCell(cell) {
+      const trimmed = String(cell ?? "").trim();
+      if (!trimmed) return false;
+      if (isIdentifierLike(trimmed)) return false;
+      const compact = trimmed.toUpperCase().replace(/\s+/g, "");
+      if (NEAR_CIN_RE.test(compact) || PAN_RE.test(compact) || GSTIN_RE.test(compact)) return false;
+      if (/\d{2,}/.test(trimmed)) return false;
+      if (/[A-Za-z]\d|\d[A-Za-z]/.test(trimmed)) return false;
+      if (!/^[A-Za-z][A-Za-z\s'’",._\-/&()#:]+$/.test(trimmed)) return false;
+      const header = normalizeHeader(trimmed);
+      return HEADER_WORD_RE.test(header) &&
+        header.split(" ").every((word) => HEADER_VOCAB.has(word));
+    }
+
+    function isOtherHeaderCell(cell) {
+      const trimmed = String(cell ?? "").trim();
+      if (!trimmed) return false;
+      if (isIdentifierLike(trimmed)) return false;
+      const compact = trimmed.toUpperCase().replace(/\s+/g, "");
+      if (NEAR_CIN_RE.test(compact) || PAN_RE.test(compact) || GSTIN_RE.test(compact)) return false;
+      return /^[A-Za-z0-9#][A-Za-z0-9\s'’",._\-/&()#:]*$/.test(trimmed);
+    }
+
+    function looksLikeUnrecognisedHeaderRow(firstCells, targetCol, isMultiCol) {
+      if (isMultiCol) {
+        const targetCell = firstCells[targetCol] ?? "";
+        if (!isTargetHeaderCell(targetCell)) return false;
+        const otherNonEmpty = firstCells.filter(
+          (c, idx) => idx !== targetCol && String(c ?? "").trim() !== ""
+        );
+        return otherNonEmpty.every(isOtherHeaderCell);
+      }
+      const cell = String(firstCells[0] ?? "").trim();
+      return isTargetHeaderCell(cell) && /[\s._\-/]/.test(cell);
+    }
+
+    function detectCsvStructure(records, delimiter, unclosedQuote) {
+      if (records.length === 0) {
+        return {
+          targetCol: 0,
+          skipHeader: false,
+          inferredHeader: false,
+          headerName: "",
+          skippedHeaderLabel: "",
+          isMultiCol: false,
+          delimiter,
+          unclosedQuote
+        };
+      }
+
+      const firstCells = records[0].cells;
+      let maxCols = firstCells.length;
+
+      let bestHeaderCol = -1;
+      let bestHeaderScore = 0;
+      for (let c = 0; c < firstCells.length; c++) {
+        const score = getHeaderScore(firstCells[c]);
+        if (score > bestHeaderScore) {
+          bestHeaderScore = score;
+          bestHeaderCol = c;
+        }
+      }
+
+      const hasRecognisedHeader = bestHeaderCol !== -1;
+      const startIdx = hasRecognisedHeader ? 1 : 0;
+      const sampleEnd = Math.min(records.length, startIdx + DETECT_DATA_SAMPLE_LIMIT);
+      const colMatches = new Map();
+
+      for (let i = startIdx; i < sampleEnd; i++) {
+        const cells = records[i].cells;
+        if (cells.length > maxCols) maxCols = cells.length;
+        for (let c = 0; c < cells.length; c++) {
+          if (isIdentifierLike(cells[c])) {
+            colMatches.set(c, (colMatches.get(c) || 0) + 1);
+          }
+        }
+      }
+
+      let bestDataCol = -1;
+      let bestDataCount = 0;
+      for (const [col, count] of colMatches.entries()) {
+        if (count > bestDataCount || (count === bestDataCount && (bestDataCol === -1 || col < bestDataCol))) {
+          bestDataCount = count;
+          bestDataCol = col;
+        }
+      }
+
+      let targetCol = 0;
+      if (bestHeaderScore >= 3) {
+        targetCol = bestHeaderCol;
+      } else if (bestDataCol !== -1) {
+        targetCol = bestDataCol;
+      } else if (bestHeaderCol !== -1) {
+        targetCol = bestHeaderCol;
+      }
+
+      const isMultiCol = maxCols > 1;
+
+      let skipHeader = hasRecognisedHeader;
+      let inferredHeader = false;
+      if (!skipHeader && bestDataCol !== -1 && records.length >= 2) {
+        let laterMatches = 0;
+        const inferEnd = Math.min(records.length, 1 + DETECT_DATA_SAMPLE_LIMIT);
+        for (let i = 1; i < inferEnd; i++) {
+          if (isIdentifierLike(records[i].cells[targetCol] ?? "")) laterMatches += 1;
+        }
+        if (laterMatches > 0 && looksLikeUnrecognisedHeaderRow(firstCells, targetCol, isMultiCol)) {
+          skipHeader = true;
+          inferredHeader = true;
+        }
+      }
+
+      const headerName = skipHeader ? (firstCells[targetCol] || "") : "";
+      const skippedHeaderLabel = skipHeader ? (firstCells[targetCol] || firstCells[bestHeaderCol] || "") : "";
+
+      return {
+        targetCol,
+        skipHeader,
+        inferredHeader,
+        headerName,
+        skippedHeaderLabel,
+        isMultiCol,
+        delimiter,
+        unclosedQuote
+      };
+    }
+
+    function classifyEntity(compact) {
+      if (LLPIN_SHAPE_RE.test(compact)) return "LLP";
+      if (FCRN_RE.test(compact)) return "Foreign Company";
+      if (CIN_SHAPE_RE.test(compact) || NEAR_CIN_RE.test(compact)) return "Company";
+      return "Unknown";
+    }
+
+    function findBadPositions(segment, startPos, charRe) {
+      const bad = [];
+      for (let i = 0; i < segment.length; i++) {
+        if (!charRe.test(segment[i])) {
+          bad.push(`${startPos + i} ("${segment[i]}")`);
+        }
+      }
+      return bad;
+    }
+
+    function detectLookalikes(segment, label) {
+      const map = { O: "0", Q: "0", D: "0", I: "1", L: "1", Z: "2", S: "5", B: "8" };
+      const hits = [];
+      for (let i = 0; i < segment.length; i++) {
+        const ch = segment[i];
+        if (map[ch]) hits.push(`"${ch}" → "${map[ch]}"`);
+      }
+      if (hits.length === 0) return null;
+      return `Possible lookalike character in ${label}: ${hits.join(", ")}.`;
+    }
+
+    function parseRow(cellValue, lineNo, colIndex) {
+      const rawCell = String(cellValue ?? "").trim();
+      const { cleaned, prefix } = stripIdentifierPrefix(rawCell);
+      const compact = cleaned.toUpperCase().replace(/\s+/g, "");
+
+      const entityType = classifyEntity(compact);
+      const row = {
+        id: lineNo,
+        lineNo,
+        raw: rawCell,
+        normalized: compact,
+        entityType,
+        status: "Invalid",
+        listed: "—",
+        state: "—",
+        rocCode: "",
+        year: "—",
+        companyType: "—",
+        nic: "",
+        regNo: "",
+        isDuplicate: false,
+        duplicateOf: null,
+        errors: [],
+        warnings: [],
+        notes: [],
+        segments: []
+      };
+
+      if (prefix) {
+        row.notes.push(`Stripped leading prefix "${prefix}".`);
+      }
+
+      if (entityType === "LLP") {
+        const m = compact.match(/^([A-Z]{3})-?(\d{4})$/);
+        const formatted = `${m[1]}-${m[2]}`;
+        row.normalized = formatted;
+        if (compact !== formatted) {
+          row.notes.push(`Standardized display with hyphen: ${compact} → ${formatted}.`);
+        }
+        row.notes.push("LLPINs are sequential MCA identifiers and do not encode state, year, listing status, or activity.");
+        row.status = row.errors.length > 0 ? "Invalid" : row.warnings.length > 0 ? "Warning" : "Valid";
+        return row;
+      }
+
+      if (entityType === "Foreign Company") {
+        row.companyType = "Foreign Company (FCRN)";
+        row.warnings.push(
+          "Foreign Company Registration Number (FCRN) — not a domestic CIN or LLPIN. FCRNs do not encode listing status, state, incorporation year, or company class."
+        );
+        if (!/^F\d{5}$/.test(compact)) {
+          row.notes.push("Standard MCA FCRNs are typically F followed by 5 digits (e.g., F01234).");
+        }
+        row.status = "Warning";
+        return row;
+      }
+
+      if (entityType === "Unknown") {
+        if (compact.length === 0) {
+          row.errors.push(
+            prefix
+              ? `Missing identifier after prefix "${prefix}".`
+              : `Missing identifier in CSV column ${colIndex + 1}.`
+          );
+        } else if (PAN_RE.test(compact)) {
+          row.errors.push("Looks like a 10-character PAN, not a CIN (21 chars) or LLPIN (e.g., AAA-1234).");
+        } else if (GSTIN_RE.test(compact)) {
+          row.errors.push("Looks like a 15-character GSTIN, not a CIN (21 chars) or LLPIN (e.g., AAA-1234).");
+        } else if (compact.length !== 21) {
+          row.errors.push(`Expected a 21-character CIN or 7-character LLPIN (e.g., AAA-1234); got ${compact.length} character${compact.length === 1 ? "" : "s"}.`);
+        } else {
+          row.errors.push("21 characters long, but does not start with L or U and does not match the CIN pattern (L/U + 5 digits + 2 letters + 4 digits + 3 letters + 6 digits).");
+          const look = detectLookalikes(compact.slice(1, 6), "NIC (2–6)") ||
+            detectLookalikes(compact.slice(8, 12), "Year (9–12)") ||
+            detectLookalikes(compact.slice(15, 21), "Serial (16–21)");
+          if (look) row.notes.push(look);
+        }
+        row.status = "Invalid";
+        return row;
+      }
+
+      const listing = compact[0];
+      const nic = compact.slice(1, 6);
+      const roc = compact.slice(6, 8);
+      const yearStr = compact.slice(8, 12);
+      const yearNum = Number(yearStr);
+      const companyClass = compact.slice(12, 15);
+      const regNo = compact.slice(15, 21);
+
+      row.nic = nic;
+      row.rocCode = roc;
+      row.regNo = regNo;
+
+      const listingOk = listing === "L" || listing === "U";
+      if (listingOk) {
+        row.listed = listing === "L" ? "Listed" : "Unlisted";
+      } else {
+        row.errors.push(`Position 1 (listing status) must be "L" (Listed) or "U" (Unlisted); got "${listing}".`);
+      }
+
+      const nicOk = /^\d{5}$/.test(nic);
+      let nicDesc;
+      if (nicOk) {
+        nicDesc = KNOWN_NIC[nic] || `Division ${nic.slice(0, 2)} activity code (confirm exact label on MCA)`;
+      } else {
+        const badNic = findBadPositions(nic, 2, /\d/);
+        row.errors.push(`Positions 2–6 (NIC industry code) must be 5 digits; got "${nic}" (invalid at pos ${badNic.join(", ")}).`);
+        const look = detectLookalikes(nic, "NIC (2–6)");
+        if (look) row.notes.push(look);
+        nicDesc = "Expected 5 digits";
+      }
+
+      const rocIsAlpha = /^[A-Z]{2}$/.test(roc);
+      const rocInfo = rocIsAlpha ? (ROC_CODES[roc] || null) : null;
+      const rocOk = Boolean(rocInfo);
+      let rocLegacy = false;
+      let rocDesc;
+      if (!rocIsAlpha) {
+        const badRoc = findBadPositions(roc, 7, /[A-Z]/);
+        row.errors.push(`Positions 7–8 (State/ROC code) must be 2 letters; got "${roc}" (invalid at pos ${badRoc.join(", ")}).`);
+        rocDesc = "Expected 2 letters";
+      } else if (rocOk) {
+        row.state = rocInfo.name;
+        rocDesc = rocInfo.name;
+        if (Object.prototype.hasOwnProperty.call(LEGACY_ROC_REASONS, roc)) {
+          const { state, current } = LEGACY_ROC_REASONS[roc];
+          row.warnings.push(`Legacy ROC code "${roc}" for ${state}; newer filings typically use "${current}".`);
+          rocLegacy = true;
+        }
+        if (rocInfo.note) {
+          row.notes.push(rocInfo.note);
+        }
+      } else {
+        row.errors.push(`Positions 7–8 (State/ROC code) "${roc}" is not in the current MCA code list.`);
+        rocDesc = "Unknown ROC code";
+      }
+
+      const yearIsDigits = /^\d{4}$/.test(yearStr);
+      const yearOk = yearIsDigits && yearNum >= MIN_YEAR && yearNum <= CURRENT_YEAR;
+      row.year = yearStr;
+      let yearDesc;
+      if (!yearIsDigits) {
+        const badYear = findBadPositions(yearStr, 9, /\d/);
+        row.errors.push(`Positions 9–12 (incorporation year) must be 4 digits; got "${yearStr}" (invalid at pos ${badYear.join(", ")}).`);
+        const look = detectLookalikes(yearStr, "Year (9–12)");
+        if (look) row.notes.push(look);
+        yearDesc = "Expected 4 digits";
+      } else if (!yearOk) {
+        if (yearNum > CURRENT_YEAR) {
+          row.errors.push(`Positions 9–12 (incorporation year) ${yearStr} exceeds current year ${CURRENT_YEAR} (valid range: ${MIN_YEAR}–${CURRENT_YEAR}).`);
+        } else {
+          row.errors.push(`Positions 9–12 (incorporation year) ${yearStr} is earlier than ${MIN_YEAR} (valid range: ${MIN_YEAR}–${CURRENT_YEAR}).`);
+        }
+        yearDesc = `Must be ${MIN_YEAR}–${CURRENT_YEAR}`;
+      } else {
+        yearDesc = `Incorporated in ${yearStr} (~${Math.max(0, CURRENT_YEAR - yearNum)} yrs)`;
+      }
+
+      const classIsAlpha = /^[A-Z]{3}$/.test(companyClass);
+      const classInfo = classIsAlpha ? (CLASS_CODES[companyClass] || null) : null;
+      const classOk = Boolean(classInfo);
+      let classDesc;
+      if (!classIsAlpha) {
+        const badClass = findBadPositions(companyClass, 13, /[A-Z]/);
+        row.errors.push(`Positions 13–15 (company class) must be 3 letters; got "${companyClass}" (invalid at pos ${badClass.join(", ")}).`);
+        classDesc = "Expected 3 letters";
+      } else if (classOk) {
+        row.companyType = classInfo.name;
+        classDesc = classInfo.name;
+      } else {
+        row.errors.push(`Positions 13–15 (company class) "${companyClass}" is unrecognized.`);
+        classDesc = "Unknown class code";
+      }
+
+      const regOk = /^\d{6}$/.test(regNo);
+      let regDesc;
+      if (regOk) {
+        regDesc = `ROC registration serial ${regNo}`;
+      } else {
+        const badReg = findBadPositions(regNo, 16, /\d/);
+        row.errors.push(`Positions 16–21 (registration serial) must be 6 digits; got "${regNo}" (invalid at pos ${badReg.join(", ")}).`);
+        const look = detectLookalikes(regNo, "Serial (16–21)");
+        if (look) row.notes.push(look);
+        regDesc = "Expected 6 digits";
+      }
+
+      if (listing === "L" && classInfo && classInfo.isPrivate) {
+        row.warnings.push(`"${companyClass}" (${classInfo.name}) generally cannot list equity shares on stock exchanges — verify position 1 ("U" vs "L") or the class code.`);
+      }
+
+      row.segments = [
+        { key: "listing", name: "Listing (1)", value: listing, ok: listingOk, desc: listingOk ? row.listed : "Expected L or U" },
+        { key: "nic", name: "NIC Code (2–6)", value: nic, ok: nicOk, desc: nicDesc },
+        { key: "roc", name: "State / ROC (7–8)", value: roc, ok: rocOk, legacy: rocLegacy, desc: rocDesc },
+        { key: "year", name: "Year (9–12)", value: yearStr, ok: yearOk, desc: yearDesc },
+        { key: "companyClass", name: "Class (13–15)", value: companyClass, ok: classOk, desc: classDesc },
+        { key: "regNo", name: "Serial (16–21)", value: regNo, ok: regOk, desc: regDesc }
+      ];
+
+      row.status = row.errors.length > 0 ? "Invalid" : row.warnings.length > 0 ? "Warning" : "Valid";
+      return row;
+    }
+
+    // === STATE ===
+    const state = {
+      allRows: [],
+      summary: { total: 0, valid: 0, validUnique: 0, validDuplicates: 0, warnings: 0, invalid: 0, companies: 0, llps: 0, unknown: 0, duplicates: 0 },
+      filter: "all",
+      hideDuplicates: false,
+      search: "",
+      sortKey: "lineNo",
+      sortDir: "asc",
+      page: 1,
+      expandedIds: new Set(),
+      runId: 0,
+      debounceTimer: null,
+      lastDecodedText: "",
+      isOutdated: false,
+      skippedOverLimit: 0,
+      isDecoding: false,
+      isPrinting: false,
+      copyFeedbackTimer: null,
+      copyErrFeedbackTimer: null,
+      csvMeta: null,
+      parseCache: { raw: null, result: null }
+    };
+
+    const els = {
+      themeBtn: document.getElementById("themeBtn"),
+      batchInput: document.getElementById("batchInput"),
+      dropZone: document.getElementById("dropZone"),
+      lineMeta: document.getElementById("lineMeta"),
+      decodeBtn: document.getElementById("decodeBtn"),
+      decodeNowBtn: document.getElementById("decodeNowBtn"),
+      outdatedDecodeBtn: document.getElementById("outdatedDecodeBtn"),
+      sampleBtn: document.getElementById("sampleBtn"),
+      emptySampleBtn: document.getElementById("emptySampleBtn"),
+      pasteBtn: document.getElementById("pasteBtn"),
+      uploadBtn: document.getElementById("uploadBtn"),
+      fileInput: document.getElementById("fileInput"),
+      clearBtn: document.getElementById("clearBtn"),
+      largeInputBanner: document.getElementById("largeInputBanner"),
+      largeInputText: document.getElementById("largeInputText"),
+      csvNoticeBanner: document.getElementById("csvNoticeBanner"),
+      csvNoticeText: document.getElementById("csvNoticeText"),
+      outdatedBanner: document.getElementById("outdatedBanner"),
+      outdatedBannerText: document.getElementById("outdatedBannerText"),
+      progressWrap: document.getElementById("progressWrap"),
+      progressFill: document.getElementById("progressFill"),
+      progressLabel: document.getElementById("progressLabel"),
+      kpiStrip: document.getElementById("kpiStrip"),
+      kpiTotal: document.getElementById("kpiTotal"),
+      kpiValid: document.getElementById("kpiValid"),
+      kpiWarnings: document.getElementById("kpiWarnings"),
+      kpiInvalid: document.getElementById("kpiInvalid"),
+      kpiCompanies: document.getElementById("kpiCompanies"),
+      kpiLlps: document.getElementById("kpiLlps"),
+      kpiUnknown: document.getElementById("kpiUnknown"),
+      resultsCard: document.getElementById("resultsCard"),
+      resultsToolbar: document.getElementById("resultsToolbar"),
+      filterPills: document.getElementById("filterPills"),
+      hideDupToggle: document.getElementById("hideDupToggle"),
+      searchInput: document.getElementById("searchInput"),
+      copyValidBtn: document.getElementById("copyValidBtn"),
+      copyErrorsBtn: document.getElementById("copyErrorsBtn"),
+      copyHint: document.getElementById("copyHint"),
+      filterLiveStatus: document.getElementById("filterLiveStatus"),
+      exportCsvBtn: document.getElementById("exportCsvBtn"),
+      printBtn: document.getElementById("printBtn"),
+      printMeta: document.getElementById("printMeta"),
+      emptyState: document.getElementById("emptyState"),
+      noMatchesState: document.getElementById("noMatchesState"),
+      resetFiltersBtn: document.getElementById("resetFiltersBtn"),
+      tableWrap: document.getElementById("tableWrap"),
+      resultsBody: document.getElementById("resultsBody"),
+      paginationBar: document.getElementById("paginationBar"),
+      pageInfo: document.getElementById("pageInfo"),
+      prevPageBtn: document.getElementById("prevPageBtn"),
+      pageJumpInput: document.getElementById("pageJumpInput"),
+      pageJumpBtn: document.getElementById("pageJumpBtn"),
+      nextPageBtn: document.getElementById("nextPageBtn")
+    };
+
+    function el(tag, attrs = {}, children = []) {
+      const node = document.createElement(tag);
+      for (const [k, v] of Object.entries(attrs)) {
+        if (v === null || v === undefined) continue;
+        if (k === "className") node.className = v;
+        else if (k === "text") node.textContent = v;
+        else node.setAttribute(k, v);
+      }
+      for (const c of children) {
+        if (c) node.appendChild(c);
+      }
+      return node;
+    }
+
+    function applyTheme(mode) {
+      document.documentElement.setAttribute("data-theme", mode);
+      els.themeBtn.textContent = mode === "dark" ? "Light mode" : "Dark mode";
+    }
+    const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+    applyTheme(prefersDark ? "dark" : "light");
+    els.themeBtn.addEventListener("click", () => {
+      applyTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark");
+    });
+
+    function parseInputCached(rawText) {
+      if (state.parseCache.raw === rawText && state.parseCache.result) {
+        return state.parseCache.result;
+      }
+      const delimiter = detectDelimiter(rawText);
+      const parsed = parseCsvRecords(rawText, delimiter);
+      const hasMultiline = parsed.records.some((r) => r.endLineNo > r.lineNo);
+      const result = {
+        ...parsed,
+        hasMultiline,
+        physicalLineCount: countPhysicalLines(rawText)
+      };
+      state.parseCache = { raw: rawText, result };
+      return result;
+    }
+
+    function syncFilterButtons() {
+      els.filterPills.querySelectorAll(".pill-btn").forEach((btn) => {
+        const isActive = btn.dataset.filter === state.filter;
+        btn.classList.toggle("active", isActive);
+        btn.setAttribute("aria-pressed", String(isActive));
+      });
+      els.kpiStrip.querySelectorAll(".kpi-btn").forEach((btn) => {
+        const isActive = btn.dataset.filter === state.filter;
+        btn.classList.toggle("active", isActive);
+        btn.setAttribute("aria-pressed", String(isActive));
+      });
+    }
+
+    function syncSortHeaders() {
+      document.querySelectorAll("thead th.sortable").forEach((th) => {
+        const key = th.dataset.sort;
+        const ind = th.querySelector(".sort-ind");
+        if (key === state.sortKey) {
+          th.setAttribute("aria-sort", state.sortDir === "asc" ? "ascending" : "descending");
+          if (ind) ind.textContent = state.sortDir === "asc" ? "↑" : "↓";
+        } else {
+          th.setAttribute("aria-sort", "none");
+          if (ind) ind.textContent = "↕";
+        }
+      });
+    }
+
+    function announceFilterStatus(count) {
+      const filterLabel = state.filter === "all" ? "All" : state.filter;
+      const dupPart = state.hideDuplicates ? ", hiding duplicates" : "";
+      const queryPart = state.search.trim() ? ` matching "${state.search.trim()}"` : "";
+      els.filterLiveStatus.textContent =
+        `Showing ${count.toLocaleString()} ${count === 1 ? "row" : "rows"} for filter ${filterLabel}${dupPart}${queryPart}.`;
+    }
+
+    function getErrorRowsForCopy() {
+      return state.allRows.filter((r) => r.status === "Invalid" && (!state.hideDuplicates || !r.isDuplicate));
+    }
+
+    function syncActionButtons() {
+      const s = state.summary;
+      const locked = state.isOutdated || state.isDecoding || state.allRows.length === 0;
+      const hasUniqueValid = s.validUnique > 0;
+      const errorRows = getErrorRowsForCopy();
+
+      els.decodeBtn.disabled = state.isDecoding;
+      els.decodeNowBtn.disabled = state.isDecoding;
+      els.outdatedDecodeBtn.disabled = state.isDecoding;
+
+      els.copyValidBtn.disabled = locked || !hasUniqueValid;
+      els.copyErrorsBtn.disabled = locked || errorRows.length === 0;
+      els.exportCsvBtn.disabled = locked;
+      els.printBtn.disabled = locked;
+
+      if (!state.copyFeedbackTimer) {
+        els.copyValidBtn.textContent = state.allRows.length > 0
+          ? `Copy Unique Valid (${s.validUnique.toLocaleString()})`
+          : "Copy Unique Valid";
+      }
+      if (!state.copyErrFeedbackTimer) {
+        els.copyErrorsBtn.textContent = state.allRows.length > 0
+          ? `Copy Errors (${errorRows.length.toLocaleString()})`
+          : "Copy Errors";
+      }
+
+      els.copyValidBtn.setAttribute(
+        "aria-label",
+        `Copy ${s.validUnique.toLocaleString()} unique valid identifiers (excludes duplicates, warnings, and invalid rows)`
+      );
+      els.copyErrorsBtn.setAttribute(
+        "aria-label",
+        `Copy ${errorRows.length.toLocaleString()} invalid rows with line numbers and error reasons`
+      );
+
+      if (state.allRows.length > 0) {
+        const dupScope = state.hideDuplicates ? " (duplicates hidden)" : "";
+        els.copyHint.textContent =
+          `Copy Unique Valid copies ${s.validUnique.toLocaleString()} Valid ${s.validUnique === 1 ? "ID" : "IDs"} only — excludes ${s.validDuplicates.toLocaleString()} valid ${s.validDuplicates === 1 ? "duplicate" : "duplicates"}, ${s.warnings.toLocaleString()} ${s.warnings === 1 ? "warning" : "warnings"}, and ${s.invalid.toLocaleString()} invalid. Copy Errors copies ${errorRows.length.toLocaleString()} invalid ${errorRows.length === 1 ? "row" : "rows"}${dupScope} as tab-separated text (line, input, errors; formula-safe).`;
+      } else {
+        els.copyHint.textContent = "";
+      }
+
+      els.kpiStrip.classList.toggle("outdated", state.isOutdated);
+      els.tableWrap.classList.toggle("outdated", state.isOutdated);
+
+      if (state.isOutdated && state.allRows.length > 0) {
+        els.outdatedBannerText.textContent =
+          `Outdated results — showing the previous decoded batch (${s.total.toLocaleString()} row${s.total === 1 ? "" : "s"}). Click Decode List to refresh; copy, export, and print are disabled until then.`;
+        els.outdatedBanner.classList.remove("hidden");
+      } else {
+        els.outdatedBanner.classList.add("hidden");
+      }
+    }
+
+    function updateLineMeta() {
+      const parsed = parseInputCached(els.batchInput.value);
+      const recordCount = parsed.records.length;
+      const differsFromDecoded = els.batchInput.value !== state.lastDecodedText;
+      const isLarge = recordCount > AUTO_DECODE_LIMIT;
+
+      // Show data row counts whenever a header row is skipped (both pre- and post-decode for large inputs)
+      const headerRows = !differsFromDecoded
+        ? (state.csvMeta?.skipHeader ? 1 : 0)
+        : (isLarge && detectCsvStructure(parsed.records, parsed.delimiter, parsed.unclosedQuote).skipHeader ? 1 : 0);
+      const dataRowCount = Math.max(0, recordCount - headerRows);
+      const isOverLimit = dataRowCount > MAX_INPUT_LINES;
+      const unit = parsed.hasMultiline ? (recordCount === 1 ? "record" : "records") : (recordCount === 1 ? "line" : "lines");
+      const dataUnit = dataRowCount === 1 ? "data row" : "data rows";
+      const countLabel = headerRows > 0
+        ? `${dataRowCount.toLocaleString()} ${dataUnit}`
+        : `${recordCount.toLocaleString()} ${unit}`;
+
+      if (parsed.hasMultiline && recordCount > 0) {
+        els.lineMeta.textContent =
+          `${recordCount.toLocaleString()} ${unit} (${parsed.physicalLineCount.toLocaleString()} lines)`;
+      } else {
+        els.lineMeta.textContent = `${recordCount.toLocaleString()} ${unit}`;
+      }
+
+      if (isOverLimit) {
+        const skipped = dataRowCount - MAX_INPUT_LINES;
+        els.largeInputBanner.className = "banner warn";
+        if (differsFromDecoded) {
+          els.largeInputText.textContent =
+            `Large input (${countLabel}${headerRows > 0 ? ", header skipped" : ""}). Auto-decode pauses above ${AUTO_DECODE_LIMIT.toLocaleString()} lines — clicking Decode List will process the first ${MAX_INPUT_LINES.toLocaleString()} and skip ${skipped.toLocaleString()}.`;
+          els.decodeNowBtn.classList.remove("hidden");
+        } else {
+          const processedLabel = headerRows > 0
+            ? `${MAX_INPUT_LINES.toLocaleString()} data rows (header skipped)`
+            : `${MAX_INPUT_LINES.toLocaleString()} ${unit}`;
+          els.largeInputText.textContent =
+            `Limit reached — processed the first ${processedLabel} and skipped ${state.skippedOverLimit.toLocaleString()}. Split your list to decode the rest.`;
+          els.decodeNowBtn.classList.add("hidden");
+        }
+        els.largeInputBanner.classList.remove("hidden");
+      } else if (isLarge) {
+        if (differsFromDecoded) {
+          els.largeInputBanner.className = "banner warn";
+          els.largeInputText.textContent =
+            `Large input (${countLabel}${headerRows > 0 ? ", header skipped" : ""}). Auto-decode pauses above ${AUTO_DECODE_LIMIT.toLocaleString()} lines — click Decode List to process.`;
+          els.decodeNowBtn.classList.remove("hidden");
+        } else {
+          els.largeInputBanner.className = "banner";
+          els.largeInputText.textContent = headerRows > 0
+            ? `Decoded ${countLabel} (header skipped; auto-decode stays paused above ${AUTO_DECODE_LIMIT.toLocaleString()} lines).`
+            : `Decoded ${countLabel} (auto-decode stays paused above ${AUTO_DECODE_LIMIT.toLocaleString()} lines).`;
+          els.decodeNowBtn.classList.add("hidden");
+        }
+        els.largeInputBanner.classList.remove("hidden");
+      } else {
+        els.largeInputBanner.classList.add("hidden");
+      }
+
+      return parsed;
+    }
+
+    function updateCsvNotice(meta) {
+      if (!meta || (!meta.isMultiCol && !meta.skipHeader && !meta.unclosedQuote)) {
+        els.csvNoticeBanner.classList.add("hidden");
+        return;
+      }
+      const parts = [];
+      if (meta.isMultiCol) {
+        const formatLabel = DELIMITER_LABELS[meta.delimiter] || "CSV";
+        const colLabel = meta.headerName
+          ? `column ${meta.targetCol + 1} ("${meta.headerName}")`
+          : `column ${meta.targetCol + 1}`;
+        parts.push(`Detected ${formatLabel} input — reading identifiers from ${colLabel}.`);
+      }
+      if (meta.skipHeader) {
+        const hdr = meta.skippedHeaderLabel ? `"${meta.skippedHeaderLabel}"` : "line 1";
+        parts.push(
+          meta.inferredHeader
+            ? `Skipped unrecognised header row (${hdr}) because later rows contain identifiers.`
+            : `Skipped header row (${hdr}).`
+        );
+      }
+      if (meta.unclosedQuote) {
+        parts.push("Warning: unclosed quotation mark detected — check quoted fields.");
+      }
+      els.csvNoticeBanner.className = meta.unclosedQuote ? "banner warn" : "banner";
+      els.csvNoticeText.textContent = parts.join(" ");
+      els.csvNoticeBanner.classList.remove("hidden");
+    }
+
+    function handleInputChange() {
+      if (state.debounceTimer) {
+        clearTimeout(state.debounceTimer);
+        state.debounceTimer = null;
+      }
+      const parsed = updateLineMeta();
+      if (parsed.records.length > AUTO_DECODE_LIMIT) {
+        state.isOutdated = state.allRows.length > 0 && els.batchInput.value !== state.lastDecodedText;
+        syncActionButtons();
+      } else {
+        state.isOutdated = false;
+        syncActionButtons();
+        state.debounceTimer = setTimeout(runDecode, 220);
+      }
+    }
+
+    function computeSummary(rows) {
+      const s = {
+        total: rows.length,
+        valid: 0,
+        validUnique: 0,
+        validDuplicates: 0,
+        warnings: 0,
+        invalid: 0,
+        companies: 0,
+        llps: 0,
+        unknown: 0,
+        duplicates: 0
+      };
+      for (const r of rows) {
+        if (r.status === "Valid") {
+          s.valid += 1;
+          if (r.isDuplicate) s.validDuplicates += 1;
+          else s.validUnique += 1;
+        } else if (r.status === "Warning") {
+          s.warnings += 1;
+        } else {
+          s.invalid += 1;
+        }
+
+        if (r.entityType === "Company" || r.entityType === "Foreign Company") s.companies += 1;
+        else if (r.entityType === "LLP") s.llps += 1;
+        else s.unknown += 1;
+
+        if (r.isDuplicate) s.duplicates += 1;
+      }
+      return s;
+    }
+
+    async function runDecode() {
+      if (state.debounceTimer) {
+        clearTimeout(state.debounceTimer);
+        state.debounceTimer = null;
+      }
+
+      const myRun = ++state.runId;
+      const inputSnapshot = els.batchInput.value;
+      const parsed = parseInputCached(inputSnapshot);
+      const allRecords = parsed.records;
+      state.expandedIds.clear();
+      state.page = 1;
+
+      if (allRecords.length === 0) {
+        state.allRows = [];
+        state.summary = computeSummary([]);
+        state.lastDecodedText = "";
+        state.isOutdated = false;
+        state.skippedOverLimit = 0;
+        state.isDecoding = false;
+        state.csvMeta = null;
+        els.progressWrap.classList.add("hidden");
+        updateLineMeta();
+        updateCsvNotice(null);
+        renderAll();
+        return;
+      }
+
+      // Detect header before slicing so a header row never consumes one of the 25,000 slots
+      const csvMeta = detectCsvStructure(allRecords, parsed.delimiter, parsed.unclosedQuote);
+      const headerOffset = csvMeta.skipHeader ? 1 : 0;
+      const limit = MAX_INPUT_LINES + headerOffset;
+      const records = allRecords.slice(0, limit);
+      const skippedOverLimit = allRecords.length - records.length;
+      const dataRowCount = Math.max(0, records.length - headerOffset);
+
+      state.isDecoding = true;
+      syncActionButtons();
+
+      state.csvMeta = csvMeta;
+      updateCsvNotice(csvMeta);
+
+      const rows = [];
+      const seen = new Map();
+      const showProgress = dataRowCount > CHUNK_SIZE;
+      const progressSuffix = csvMeta.skipHeader
+        ? ` data ${dataRowCount === 1 ? "row" : "rows"} (header skipped)…`
+        : "…";
+
+      if (showProgress) {
+        els.progressWrap.classList.remove("hidden");
+        els.progressFill.style.width = "0%";
+        els.progressLabel.textContent = `Decoding 0 / ${dataRowCount.toLocaleString()}${progressSuffix}`;
+      }
+
+      for (let i = 0; i < records.length; i += CHUNK_SIZE) {
+        if (myRun !== state.runId) return;
+        const end = Math.min(i + CHUNK_SIZE, records.length);
+
+        for (let j = i; j < end; j++) {
+          if (j === 0 && csvMeta.skipHeader) continue;
+
+          const item = records[j];
+          const cellValue = item.cells[csvMeta.targetCol] ?? "";
+          const row = parseRow(cellValue, item.lineNo, csvMeta.targetCol);
+
+          if (row.normalized !== "") {
+            if (seen.has(row.normalized)) {
+              row.isDuplicate = true;
+              row.duplicateOf = seen.get(row.normalized);
+              row.notes.push(`Duplicate of line ${row.duplicateOf}.`);
+            } else {
+              seen.set(row.normalized, row.lineNo);
+            }
+          }
+          rows.push(row);
+        }
+
+        if (showProgress) {
+          const pct = Math.round((rows.length / dataRowCount) * 100);
+          els.progressFill.style.width = `${pct}%`;
+          els.progressLabel.textContent = `Decoding ${rows.length.toLocaleString()} / ${dataRowCount.toLocaleString()}${progressSuffix}`;
+          await new Promise((resolve) => setTimeout(resolve, 0));
+        }
+      }
+
+      if (myRun !== state.runId) return;
+      state.allRows = rows;
+      state.summary = computeSummary(rows);
+      state.lastDecodedText = inputSnapshot;
+      state.skippedOverLimit = skippedOverLimit;
+      state.isOutdated = els.batchInput.value !== state.lastDecodedText;
+      state.isDecoding = false;
+      els.progressWrap.classList.add("hidden");
+      updateLineMeta();
+      renderAll();
+    }
+
+    function getFilteredRows() {
+      const q = state.search.trim().toLowerCase();
+      const filtered = state.allRows.filter((r) => {
+        if (state.hideDuplicates && r.isDuplicate) return false;
+        if (state.filter === "Valid" && r.status !== "Valid") return false;
+        if (state.filter === "Warning" && r.status !== "Warning") return false;
+        if (state.filter === "Invalid" && r.status !== "Invalid") return false;
+        if (state.filter === "Company" && r.entityType !== "Company" && r.entityType !== "Foreign Company") return false;
+        if (state.filter === "LLP" && r.entityType !== "LLP") return false;
+        if (state.filter === "Unknown" && r.entityType !== "Unknown") return false;
+        if (state.filter === "Duplicate" && !r.isDuplicate) return false;
+
+        if (!q) return true;
+        const haystack = [
+          r.raw, r.normalized, r.entityType, r.status, r.listed, r.state,
+          r.year, r.companyType, r.nic, r.regNo,
+          ...r.errors, ...r.warnings, ...r.notes
+        ].join(" ").toLowerCase();
+        return haystack.includes(q);
+      });
+
+      const dir = state.sortDir === "asc" ? 1 : -1;
+      const key = state.sortKey;
+      filtered.sort((a, b) => {
+        const av = a[key];
+        const bv = b[key];
+        if (key === "lineNo") return (av - bv) * dir;
+        if (key === "year") {
+          const an = /^\d{4}$/.test(av) ? Number(av) : -1;
+          const bn = /^\d{4}$/.test(bv) ? Number(bv) : -1;
+          return (an - bn) * dir;
+        }
+        return String(av).localeCompare(String(bv)) * dir;
+      });
+      return filtered;
+    }
+
+    function buildDetailRow(r) {
+      const children = [];
+
+      if (r.segments.length > 0) {
+        const segGrid = el("div", { className: "seg-grid" });
+        for (const s of r.segments) {
+          const cls = `seg-chip${!s.ok ? " bad" : s.legacy ? " legacy" : ""}`;
+          segGrid.appendChild(
+            el("div", { className: cls, "data-seg": s.key }, [
+              el("div", { className: "seg-val", text: s.value }),
+              el("div", { className: "seg-name", text: s.name }),
+              el("div", { className: "seg-desc", text: s.desc })
+            ])
+          );
+        }
+        children.push(segGrid);
+      }
+
+      if (r.errors.length > 0 || r.warnings.length > 0 || r.notes.length > 0) {
+        const ul = el("ul", { className: "msg-list" });
+        for (const m of r.errors) ul.appendChild(el("li", { className: "err", text: `Error: ${m}` }));
+        for (const m of r.warnings) ul.appendChild(el("li", { className: "warn", text: `Warning: ${m}` }));
+        for (const m of r.notes) ul.appendChild(el("li", { className: "note", text: m }));
+        children.push(ul);
+      } else {
+        children.push(el("div", { style: "font-size:0.84rem;color:var(--ok);", text: "All format checks passed." }));
+      }
+
+      return el("tr", { id: `detail-${r.id}`, className: "detail-row" }, [
+        el("td", { colspan: "8" }, [
+          el("div", {
+            className: "detail-panel",
+            role: "region",
+            "aria-label": `Segment details for line ${r.lineNo}${r.normalized ? `: ${r.normalized}` : ""}`
+          }, children)
+        ])
+      ]);
+    }
+
+    function toggleRowExpand(rowId, restoreFocus) {
+      if (state.expandedIds.has(rowId)) state.expandedIds.delete(rowId);
+      else state.expandedIds.add(rowId);
+      renderAll({ focusRowId: restoreFocus ? rowId : null });
+    }
+
+    function renderRowsIntoBody(rows) {
+      els.resultsBody.replaceChildren();
+      for (const r of rows) {
+        const isExpanded = state.expandedIds.has(r.id);
+        const toggleLabel = `${isExpanded ? "Collapse" : "Expand"} details for line ${r.lineNo}${r.normalized ? `: ${r.normalized}` : ""}`;
+
+        const toggleBtn = el("button", {
+          type: "button",
+          className: "row-toggle",
+          "data-row-toggle": String(r.id),
+          "aria-expanded": String(isExpanded),
+          "aria-controls": isExpanded ? `detail-${r.id}` : null,
+          "aria-label": toggleLabel
+        }, [
+          el("span", { className: "row-chevron", "aria-hidden": "true", text: "▸" }),
+          el("span", { text: String(r.lineNo) })
+        ]);
+
+        toggleBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          toggleRowExpand(r.id, true);
+        });
+
+        const idContainer = [el("div", { text: r.normalized || "—" })];
+        if (r.raw && r.raw.toUpperCase() !== r.normalized) {
+          idContainer.push(el("div", { className: "id-sub", text: `Input: ${r.raw}` }));
+        }
+
+        const statusChildren = [
+          el("span", { className: `status-pill ${r.status.toLowerCase()}`, text: r.status })
+        ];
+        if (r.isDuplicate) {
+          statusChildren.push(el("span", { className: "status-pill dup", text: `Dup #${r.duplicateOf}` }));
+        }
+        if (r.errors.length > 0) {
+          statusChildren.push(el("div", { className: "issue-text err", text: r.errors[0] }));
+        } else if (r.warnings.length > 0) {
+          statusChildren.push(el("div", { className: "issue-text warn", text: r.warnings[0] }));
+        }
+
+        const tr = el("tr", { className: `data-row${isExpanded ? " expanded" : ""}` }, [
+          el("td", { "data-label": "#", className: "mono" }, [toggleBtn]),
+          el("td", { "data-label": "Identifier", className: "id-cell" }, idContainer),
+          el("td", { "data-label": "Status" }, statusChildren),
+          el("td", { "data-label": "Entity" }, [
+            el("span", {
+              className: `entity-tag${r.entityType === "Unknown" ? " unknown" : ""}`,
+              text: r.entityType
+            })
+          ]),
+          el("td", { "data-label": "Listed", text: r.listed }),
+          el("td", { "data-label": "State / ROC", text: r.state }),
+          el("td", { "data-label": "Year", className: "mono", text: r.year }),
+          el("td", { "data-label": "Company Type", text: r.companyType })
+        ]);
+
+        tr.addEventListener("click", () => {
+          const selection = window.getSelection ? String(window.getSelection()) : "";
+          if (selection.trim().length > 0) return;
+          toggleRowExpand(r.id, false);
+        });
+
+        els.resultsBody.appendChild(tr);
+        if (isExpanded) {
+          els.resultsBody.appendChild(buildDetailRow(r));
+        }
+      }
+    }
+
+    function renderAll({ focusRowId = null, announce = false } = {}) {
+      state.isPrinting = false;
+      const s = state.summary;
+      const hasRows = state.allRows.length > 0;
+
+      els.kpiStrip.classList.toggle("hidden", !hasRows);
+      els.resultsToolbar.classList.toggle("hidden", !hasRows);
+      els.emptyState.classList.toggle("hidden", hasRows);
+
+      els.kpiTotal.textContent = s.total.toLocaleString();
+      els.kpiValid.textContent = s.valid.toLocaleString();
+      els.kpiWarnings.textContent = s.warnings.toLocaleString();
+      els.kpiInvalid.textContent = s.invalid.toLocaleString();
+      els.kpiCompanies.textContent = s.companies.toLocaleString();
+      els.kpiLlps.textContent = s.llps.toLocaleString();
+      els.kpiUnknown.textContent = s.unknown.toLocaleString();
+
+      syncFilterButtons();
+      syncSortHeaders();
+
+      if (!hasRows) {
+        els.noMatchesState.classList.add("hidden");
+        els.tableWrap.classList.add("hidden");
+        els.paginationBar.classList.add("hidden");
+        els.printMeta.textContent = "";
+        els.filterLiveStatus.textContent = "";
+        syncActionButtons();
+        return;
+      }
+
+      const filtered = getFilteredRows();
+      const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+      if (state.page > totalPages) state.page = totalPages;
+
+      if (announce) announceFilterStatus(filtered.length);
+
+      if (filtered.length === 0) {
+        els.noMatchesState.classList.remove("hidden");
+        els.tableWrap.classList.add("hidden");
+        els.paginationBar.classList.add("hidden");
+        syncActionButtons();
+        return;
+      }
+
+      els.noMatchesState.classList.add("hidden");
+      els.tableWrap.classList.remove("hidden");
+
+      const start = (state.page - 1) * PAGE_SIZE;
+      const pageRows = filtered.slice(start, start + PAGE_SIZE);
+      renderRowsIntoBody(pageRows);
+
+      if (focusRowId !== null) {
+        const targetBtn = els.resultsBody.querySelector(`[data-row-toggle="${focusRowId}"]`);
+        if (targetBtn) targetBtn.focus();
+      }
+
+      if (filtered.length > PAGE_SIZE) {
+        els.paginationBar.classList.remove("hidden");
+        els.pageInfo.textContent = `Showing ${(start + 1).toLocaleString()}–${Math.min(start + PAGE_SIZE, filtered.length).toLocaleString()} of ${filtered.length.toLocaleString()} rows (Page ${state.page} of ${totalPages})`;
+        els.prevPageBtn.disabled = state.page <= 1;
+        els.nextPageBtn.disabled = state.page >= totalPages;
+        els.pageJumpInput.max = String(totalPages);
+        els.pageJumpInput.value = String(state.page);
+      } else {
+        els.paginationBar.classList.add("hidden");
+      }
+
+      syncActionButtons();
+    }
+
+    function enterPrintMode() {
+      if (state.isPrinting || state.allRows.length === 0) return;
+      state.isPrinting = true;
+      const filtered = getFilteredRows();
+      const filterLabel = state.filter === "all" ? "All" : state.filter;
+      const dupPart = state.hideDuplicates ? " · Duplicates hidden" : "";
+      const searchPart = state.search.trim() ? ` · Search: "${state.search.trim()}"` : "";
+      const skipPart = state.skippedOverLimit > 0
+        ? ` · Skipped ${state.skippedOverLimit.toLocaleString()} over ${MAX_INPUT_LINES.toLocaleString()}-line limit`
+        : "";
+      const stalePart = state.isOutdated ? " · OUTDATED RESULTS" : "";
+      els.printMeta.textContent =
+        `Printed view: all ${filtered.length.toLocaleString()} matching ${filtered.length === 1 ? "row" : "rows"} (Filter: ${filterLabel}${dupPart}${searchPart}${skipPart})${stalePart}.`;
+      if (filtered.length > 0) {
+        renderRowsIntoBody(filtered);
+      }
+    }
+
+    function exitPrintMode() {
+      if (!state.isPrinting) return;
+      state.isPrinting = false;
+      renderAll();
+    }
+
+    window.addEventListener("beforeprint", enterPrintMode);
+    window.addEventListener("afterprint", exitPrintMode);
+
+    function csvCell(value) {
+      const str = String(value ?? "");
+      const safe = /^[=+\-@\t\r]/.test(str) ? `'${str}` : str;
+      return `"${safe.replace(/"/g, '""')}"`;
+    }
+
+    function tsvCell(value) {
+      const cleaned = String(value ?? "").replace(/[\t\r\n]+/g, " ").trim();
+      return /^[=+\-@]/.test(cleaned) ? `'${cleaned}` : cleaned;
+    }
+
+    function exportCsv() {
+      if (state.allRows.length === 0 || state.isOutdated || state.isDecoding) return;
+      const rows = getFilteredRows();
+      const header = [
+        "Line", "Input", "Normalized", "Entity Type", "Status",
+        "Listed/Unlisted", "State / ROC", "Incorporation Year",
+        "Company Type", "NIC Code", "Registration No.", "Duplicate Of",
+        "Errors", "Warnings", "Notes"
+      ];
+      const lines = [header.map(csvCell).join(",")];
+      for (const r of rows) {
+        lines.push([
+          r.lineNo, r.raw, r.normalized, r.entityType, r.status,
+          r.listed, r.state, r.year, r.companyType, r.nic, r.regNo,
+          r.duplicateOf ?? "",
+          r.errors.join(" | "), r.warnings.join(" | "), r.notes.join(" | ")
+        ].map(csvCell).join(","));
+      }
+      const blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "filesure-cin-llpin-decoded.csv";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    function setFilter(nextFilter) {
+      state.filter = nextFilter;
+      if (nextFilter === "Duplicate" && state.hideDuplicates) {
+        state.hideDuplicates = false;
+        els.hideDupToggle.checked = false;
+      }
+      state.page = 1;
+      syncFilterButtons();
+      renderAll({ announce: true });
+    }
+
+    function jumpToPage() {
+      const filtered = getFilteredRows();
+      const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+      const requested = parseInt(els.pageJumpInput.value, 10);
+      if (!Number.isFinite(requested)) {
+        els.pageJumpInput.value = String(state.page);
+        return;
+      }
+      state.page = Math.min(totalPages, Math.max(1, requested));
+      renderAll({ announce: true });
+    }
+
+    // === EVENTS ===
+    els.batchInput.addEventListener("input", handleInputChange);
+
+    els.decodeBtn.addEventListener("click", runDecode);
+    els.decodeNowBtn.addEventListener("click", runDecode);
+    els.outdatedDecodeBtn.addEventListener("click", runDecode);
+
+    function loadSample() {
+      els.batchInput.value = SAMPLE_INPUT;
+      runDecode();
+    }
+    els.sampleBtn.addEventListener("click", loadSample);
+    els.emptySampleBtn.addEventListener("click", loadSample);
+
+    els.pasteBtn.addEventListener("click", async () => {
+      try {
+        const text = await navigator.clipboard.readText();
+        els.batchInput.value = text;
+        handleInputChange();
+      } catch {
+        els.batchInput.focus();
+      }
+    });
+
+    els.uploadBtn.addEventListener("click", () => els.fileInput.click());
+
+    els.clearBtn.addEventListener("click", () => {
+      els.batchInput.value = "";
+      state.filter = "all";
+      state.hideDuplicates = false;
+      els.hideDupToggle.checked = false;
+      state.search = "";
+      els.searchInput.value = "";
+      syncFilterButtons();
+      runDecode();
+      els.batchInput.focus();
+    });
+
+    async function handleFile(file) {
+      if (!file) return;
+      const text = await file.text();
+      els.batchInput.value = text;
+      handleInputChange();
+    }
+
+    els.fileInput.addEventListener("change", async (e) => {
+      const file = e.target.files?.[0];
+      await handleFile(file);
+      els.fileInput.value = "";
+    });
+
+    ["dragenter", "dragover"].forEach((evt) => {
+      els.dropZone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        els.dropZone.classList.add("dragover");
+      });
+    });
+
+    ["dragleave", "drop"].forEach((evt) => {
+      els.dropZone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        els.dropZone.classList.remove("dragover");
+      });
+    });
+
+    els.dropZone.addEventListener("drop", async (e) => {
+      const file = e.dataTransfer?.files?.[0];
+      if (file) await handleFile(file);
+    });
+
+    els.kpiStrip.addEventListener("click", (e) => {
+      const btn = e.target.closest(".kpi-btn");
+      if (!btn) return;
+      setFilter(btn.dataset.filter);
+    });
+
+    els.filterPills.addEventListener("click", (e) => {
+      const btn = e.target.closest(".pill-btn");
+      if (!btn) return;
+      setFilter(btn.dataset.filter);
+    });
+
+    els.hideDupToggle.addEventListener("change", () => {
+      state.hideDuplicates = els.hideDupToggle.checked;
+      if (state.hideDuplicates && state.filter === "Duplicate") {
+        state.filter = "all";
+      }
+      state.page = 1;
+      syncFilterButtons();
+      renderAll({ announce: true });
+    });
+
+    els.searchInput.addEventListener("input", () => {
+      state.search = els.searchInput.value;
+      state.page = 1;
+      renderAll({ announce: true });
+    });
+
+    els.resetFiltersBtn.addEventListener("click", () => {
+      state.filter = "all";
+      state.hideDuplicates = false;
+      els.hideDupToggle.checked = false;
+      state.search = "";
+      els.searchInput.value = "";
+      state.page = 1;
+      syncFilterButtons();
+      renderAll({ announce: true });
+    });
+
+    document.querySelectorAll(".sort-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const key = btn.dataset.sort;
+        const label = btn.dataset.label || key;
+        if (state.sortKey === key) state.sortDir = state.sortDir === "asc" ? "desc" : "asc";
+        else { state.sortKey = key; state.sortDir = "asc"; }
+        renderAll();
+        els.filterLiveStatus.textContent =
+          `Sorted by ${label}, ${state.sortDir === "asc" ? "ascending" : "descending"}.`;
+      });
+    });
+
+    els.prevPageBtn.addEventListener("click", () => {
+      if (state.page > 1) { state.page -= 1; renderAll(); }
+    });
+    els.nextPageBtn.addEventListener("click", () => {
+      state.page += 1;
+      renderAll();
+    });
+    els.pageJumpBtn.addEventListener("click", jumpToPage);
+    els.pageJumpInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        jumpToPage();
+      }
+    });
+
+    els.copyValidBtn.addEventListener("click", async () => {
+      if (state.isOutdated || state.isDecoding) return;
+      const validIds = state.allRows
+        .filter((r) => r.status === "Valid" && !r.isDuplicate)
+        .map((r) => r.normalized);
+      if (validIds.length === 0) return;
+
+      if (state.copyFeedbackTimer) {
+        clearTimeout(state.copyFeedbackTimer);
+        state.copyFeedbackTimer = null;
+      }
+
+      try {
+        await navigator.clipboard.writeText(validIds.join("\n"));
+        els.copyValidBtn.textContent = `Copied ${validIds.length.toLocaleString()} unique`;
+        els.filterLiveStatus.textContent =
+          `Copied ${validIds.length.toLocaleString()} unique valid identifiers to clipboard.`;
+      } catch {
+        els.copyValidBtn.textContent = "Copy failed";
+        els.filterLiveStatus.textContent = "Clipboard copy was blocked by the browser.";
+      }
+
+      state.copyFeedbackTimer = setTimeout(() => {
+        state.copyFeedbackTimer = null;
+        syncActionButtons();
+      }, 1500);
+    });
+
+    els.copyErrorsBtn.addEventListener("click", async () => {
+      if (state.isOutdated || state.isDecoding) return;
+      const errorRows = getErrorRowsForCopy();
+      if (errorRows.length === 0) return;
+
+      if (state.copyErrFeedbackTimer) {
+        clearTimeout(state.copyErrFeedbackTimer);
+        state.copyErrFeedbackTimer = null;
+      }
+
+      const payload = errorRows
+        .map((r) => `${r.lineNo}\t${tsvCell(r.raw || r.normalized || "(empty)")}\t${tsvCell(r.errors.join(" | "))}`)
+        .join("\n");
+
+      try {
+        await navigator.clipboard.writeText(payload);
+        els.copyErrorsBtn.textContent = `Copied ${errorRows.length.toLocaleString()} errors`;
+        els.filterLiveStatus.textContent =
+          `Copied ${errorRows.length.toLocaleString()} invalid rows with line numbers and error reasons to clipboard.`;
+      } catch {
+        els.copyErrorsBtn.textContent = "Copy failed";
+        els.filterLiveStatus.textContent = "Clipboard copy was blocked by the browser.";
+      }
+
+      state.copyErrFeedbackTimer = setTimeout(() => {
+        state.copyErrFeedbackTimer = null;
+        syncActionButtons();
+      }, 1500);
+    });
+
+    els.exportCsvBtn.addEventListener("click", exportCsv);
+    els.printBtn.addEventListener("click", () => {
+      if (state.isOutdated || state.isDecoding || state.allRows.length === 0) return;
+      enterPrintMode();
+      window.print();
+    });
+  </script>
+</body>
+</html>
