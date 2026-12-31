@@ -7,197 +7,298 @@
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
+  <!-- Decorative atmospheric sky & curved architecture layer -->
+  <div class="bg-atmosphere" aria-hidden="true">
+    <svg class="hero-curves" viewBox="0 0 1440 720" preserveAspectRatio="xMidYMid slice">
+      <defs>
+        <linearGradient id="arcGrad1" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="rgba(255,255,255,0.42)" />
+          <stop offset="100%" stop-color="rgba(255,255,255,0.03)" />
+        </linearGradient>
+        <linearGradient id="arcGrad2" x1="1" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="rgba(96,165,250,0.28)" />
+          <stop offset="100%" stop-color="rgba(255,255,255,0.02)" />
+        </linearGradient>
+      </defs>
+      <path d="M-80,470 C240,120 470,40 840,0 L-80,0 Z" fill="url(#arcGrad1)" opacity="0.52" />
+      <path d="M360,640 C690,410 1050,310 1520,410 L1520,720 L0,720 Z" fill="url(#arcGrad1)" opacity="0.46" />
+      <path d="M720,720 C940,460 1200,320 1520,250 L1520,720 Z" fill="url(#arcGrad2)" opacity="0.5" />
+    </svg>
+  </div>
+
   <header class="topbar">
     <div class="topbar-inner">
-      <div class="brand">
+      <a href="#top" class="brand">
         <div class="brand-mark" aria-hidden="true">FS</div>
         <div style="min-width:0;">
           <div class="brand-title">FileSure</div>
-          <div class="brand-sub">CIN &amp; LLPIN Batch Decoder — Corporate Registry Utility</div>
+          <div class="brand-sub">Corporate Registry Utility</div>
         </div>
-      </div>
+      </a>
+
+      <nav class="topnav" aria-label="Primary navigation">
+        <a href="#decoderWorkspace" class="nav-link">Batch Decoder</a>
+        <button type="button" id="navGuideBtn" class="nav-link nav-link-btn">CIN &amp; LLPIN Guide</button>
+        <a href="#resultsCard" class="nav-link">Results</a>
+      </nav>
+
       <div class="topbar-actions">
-        <span class="badge-quiet">Runs 100% locally in your browser</span>
-        <button type="button" id="themeBtn" class="btn btn-sm">Dark mode</button>
+        <span class="badge-quiet">Runs 100% locally</span>
+        <button type="button" id="themeBtn" class="btn btn-glass btn-sm">Dark mode</button>
       </div>
     </div>
   </header>
 
-  <main class="container">
-    <section class="intro">
-      <h1>CIN &amp; LLPIN Batch Decoder</h1>
-      <p>
-        Paste a list of Indian Corporate Identity Numbers (21 characters) or LLPINs (e.g., <span class="mono">AAA-1234</span>), one per line, or drop a CSV/TXT file. Instantly see validity, exact segment errors, entity type, listing status, State/ROC (including the February 2026 split codes), incorporation year, and company class.
-      </p>
+  <main id="top" class="page-shell">
+    <!-- Modern atmospheric hero section -->
+    <section class="hero-section">
+      <div class="hero-inner">
+        <div class="hero-copy">
+          <div class="hero-eyebrow">Corporate Registry Intelligence &bull; Offline Utility</div>
+          <h1>Validate Every CIN &amp; LLPIN With Instant Clarity</h1>
+          <p class="hero-lead">
+            Decode batches of 21-character Indian Corporate Identity Numbers and LLPINs right in your browser—with per-position error diagnostics, February 2026 ROC split codes, formula-safe exports, and zero data leaving your device.
+          </p>
+          <div class="hero-cta-row">
+            <a href="#decoderWorkspace" id="heroStartBtn" class="btn btn-hero-primary">Start Decoding</a>
+            <button type="button" id="heroGuideBtn" class="btn btn-hero-ghost">What is a CIN &amp; LLPIN?</button>
+          </div>
+        </div>
+
+        <div class="hero-visual">
+          <div class="orb-stage">
+            <div class="orb-shadow" aria-hidden="true"></div>
+            <button type="button" id="heroOrbBtn" class="hero-orb" aria-label="Open interactive CIN and LLPIN guide">
+              <span class="orb-core" aria-hidden="true"></span>
+              <span class="orb-rim" aria-hidden="true"></span>
+              <span class="orb-label">
+                <span class="orb-pill-icon" aria-hidden="true"></span>
+                <span class="orb-pill-text">Explore Anatomy</span>
+              </span>
+            </button>
+          </div>
+        </div>
+      </div>
     </section>
 
-    <section class="card input-card">
-      <div class="card-body">
-        <div class="input-header">
-          <label for="batchInput" class="input-label">Paste CINs or LLPINs (one per line)</label>
-          <span id="lineMeta" class="line-meta">0 lines</span>
+    <!-- Workspace container -->
+    <div id="decoderWorkspace" class="container workspace-wrap">
+      <!-- Bar directly above the paste dialog box -->
+      <div class="workspace-top-bar">
+        <div class="workspace-heading">
+          <span class="workspace-kicker">Interactive Decoder</span>
+          <span class="workspace-note">Paste lists, drop CSV/TSV/semicolon files, or inspect format anatomy side by side.</span>
+        </div>
+        <button
+          type="button"
+          id="guideToggleBtn"
+          class="btn guide-toggle-btn"
+          aria-expanded="false"
+          aria-controls="guideSlot"
+        >
+          <span class="guide-btn-dot" aria-hidden="true">?</span>
+          <span id="guideToggleLabel">What is a CIN &amp; LLPIN?</span>
+        </button>
+      </div>
+
+      <!-- Split container: paste box shrinks left, interactive guide opens right -->
+      <div id="decoderSplit" class="decoder-split">
+        <section id="inputCard" class="card input-card glass-card">
+          <div class="card-body">
+            <div class="input-header">
+              <label for="batchInput" class="input-label">Paste CINs or LLPINs (one per line)</label>
+              <span id="lineMeta" class="line-meta">0 lines</span>
+            </div>
+
+            <div id="dropZone" class="textarea-wrap">
+              <textarea
+                id="batchInput"
+                spellcheck="false"
+                autocomplete="off"
+                placeholder="L17110MH1973PLC019786&#10;L85110KA1981PLC013115&#10;U62013MH2023PTC411571&#10;AAA-1234"
+              ></textarea>
+            </div>
+
+            <div class="toolbar">
+              <div class="btn-group">
+                <button type="button" id="decodeBtn" class="btn btn-primary">Decode List</button>
+                <button type="button" id="sampleBtn" class="btn">Load Sample</button>
+                <button type="button" id="pasteBtn" class="btn">Paste</button>
+                <button type="button" id="uploadBtn" class="btn">Upload CSV/TXT</button>
+                <input type="file" id="fileInput" accept=".csv,.txt,.tsv,text/csv,text/plain,text/tab-separated-values" class="hidden" />
+                <button type="button" id="clearBtn" class="btn">Clear</button>
+              </div>
+              <span class="toolbar-sub">
+                Auto-decodes up to 2,500 lines (processes first 25,000). Click any row or press Enter/Space on its button to inspect segments.
+              </span>
+            </div>
+
+            <div id="largeInputBanner" class="banner warn hidden">
+              <span id="largeInputText"></span>
+              <button type="button" id="decodeNowBtn" class="btn btn-sm btn-primary">Decode Now</button>
+            </div>
+
+            <div id="csvNoticeBanner" class="banner hidden">
+              <span id="csvNoticeText"></span>
+            </div>
+
+            <div id="progressWrap" class="progress-wrap hidden">
+              <div class="progress-track">
+                <div id="progressFill" class="progress-fill"></div>
+              </div>
+              <div id="progressLabel" class="progress-label">Decoding…</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Right-hand interactive CIN & LLPIN anatomy guide dialog -->
+        <aside id="guideSlot" class="guide-slot" aria-hidden="true" inert>
+          <section class="card glass-card guide-card" aria-labelledby="guideHeading">
+            <div class="guide-head">
+              <div>
+                <h2 id="guideHeading" class="guide-title">CIN &amp; LLPIN Anatomy Guide</h2>
+                <p class="guide-subtitle">Select or hover any segment to see what each character encodes.</p>
+              </div>
+              <button type="button" id="guideCloseBtn" class="guide-close" aria-label="Close CIN and LLPIN guide">&times;</button>
+            </div>
+
+            <div class="guide-tabs" id="guideTabs" role="tablist" aria-label="Identifier format examples">
+              <button type="button" class="guide-tab active" role="tab" aria-selected="true" data-demo="cin-listed">CIN (Listed)</button>
+              <button type="button" class="guide-tab" role="tab" aria-selected="false" data-demo="cin-split">CIN (2026 Split)</button>
+              <button type="button" class="guide-tab" role="tab" aria-selected="false" data-demo="llpin">LLPIN</button>
+              <button type="button" class="guide-tab" role="tab" aria-selected="false" data-demo="fcrn">FCRN</button>
+            </div>
+
+            <div id="guidePanelBody" class="guide-body" role="tabpanel"></div>
+
+            <div class="guide-footer">
+              <button type="button" id="guideTryDemoBtn" class="btn btn-primary btn-sm">Try Demo in Decoder</button>
+              <span class="guide-tip">Tip: Press <kbd>Esc</kbd> anytime to close.</span>
+            </div>
+          </section>
+        </aside>
+      </div>
+
+      <div id="outdatedBanner" class="banner warn outdated-banner hidden" role="status" aria-live="polite">
+        <span id="outdatedBannerText"></span>
+        <button type="button" id="outdatedDecodeBtn" class="btn btn-sm btn-primary">Decode List</button>
+      </div>
+
+      <section id="kpiStrip" class="kpi-grid hidden" role="group" aria-label="Batch summary filters">
+        <button type="button" class="kpi kpi-btn active" data-filter="all" aria-pressed="true" aria-controls="resultsTable">
+          <span class="kpi-label">Total</span><span id="kpiTotal" class="kpi-value">0</span>
+        </button>
+        <button type="button" class="kpi kpi-btn ok" data-filter="Valid" aria-pressed="false" aria-controls="resultsTable">
+          <span class="kpi-label">Valid</span><span id="kpiValid" class="kpi-value">0</span>
+        </button>
+        <button type="button" class="kpi kpi-btn warn" data-filter="Warning" aria-pressed="false" aria-controls="resultsTable">
+          <span class="kpi-label">Warnings</span><span id="kpiWarnings" class="kpi-value">0</span>
+        </button>
+        <button type="button" class="kpi kpi-btn err" data-filter="Invalid" aria-pressed="false" aria-controls="resultsTable">
+          <span class="kpi-label">Invalid</span><span id="kpiInvalid" class="kpi-value">0</span>
+        </button>
+        <button type="button" class="kpi kpi-btn" data-filter="Company" aria-pressed="false" aria-controls="resultsTable">
+          <span class="kpi-label">Companies</span><span id="kpiCompanies" class="kpi-value">0</span>
+        </button>
+        <button type="button" class="kpi kpi-btn" data-filter="LLP" aria-pressed="false" aria-controls="resultsTable">
+          <span class="kpi-label">LLPs</span><span id="kpiLlps" class="kpi-value">0</span>
+        </button>
+        <button type="button" class="kpi kpi-btn" data-filter="Unknown" aria-pressed="false" aria-controls="resultsTable">
+          <span class="kpi-label">Unknown</span><span id="kpiUnknown" class="kpi-value">0</span>
+        </button>
+      </section>
+
+      <section id="resultsCard" class="card glass-card">
+        <div id="resultsToolbar" class="results-toolbar hidden">
+          <div class="filter-pills" id="filterPills" role="group" aria-label="Filter decoded results">
+            <button type="button" class="pill-btn active" data-filter="all" aria-pressed="true" aria-controls="resultsTable">All</button>
+            <button type="button" class="pill-btn" data-filter="Valid" aria-pressed="false" aria-controls="resultsTable">Valid</button>
+            <button type="button" class="pill-btn" data-filter="Warning" aria-pressed="false" aria-controls="resultsTable">Warnings</button>
+            <button type="button" class="pill-btn" data-filter="Invalid" aria-pressed="false" aria-controls="resultsTable">Invalid</button>
+            <button type="button" class="pill-btn" data-filter="Company" aria-pressed="false" aria-controls="resultsTable">Companies</button>
+            <button type="button" class="pill-btn" data-filter="LLP" aria-pressed="false" aria-controls="resultsTable">LLPs</button>
+            <button type="button" class="pill-btn" data-filter="Unknown" aria-pressed="false" aria-controls="resultsTable">Unknown</button>
+            <button type="button" class="pill-btn" data-filter="Duplicate" aria-pressed="false" aria-controls="resultsTable">Duplicates</button>
+            <label class="toggle-chip">
+              <input type="checkbox" id="hideDupToggle" />
+              <span>Hide duplicates</span>
+            </label>
+          </div>
+
+          <div class="search-export">
+            <input type="search" id="searchInput" aria-label="Search decoded results" placeholder="Search code, state, type, error…" />
+            <button type="button" id="copyValidBtn" class="btn btn-sm" title="Copies unique Valid IDs only — excludes duplicates, warnings, and invalid rows.">Copy Unique Valid</button>
+            <button type="button" id="copyErrorsBtn" class="btn btn-sm" title="Copies invalid rows with line number and error reasons (tab-separated, formula-safe).">Copy Errors</button>
+            <button type="button" id="exportCsvBtn" class="btn btn-sm">Export CSV</button>
+            <button type="button" id="printBtn" class="btn btn-sm" title="Prints all filtered rows across every page">Print</button>
+          </div>
+
+          <div id="copyHint" class="copy-hint"></div>
+          <span id="filterLiveStatus" class="sr-only" aria-live="polite"></span>
         </div>
 
-        <div id="dropZone" class="textarea-wrap">
-          <textarea
-            id="batchInput"
-            spellcheck="false"
-            autocomplete="off"
-            placeholder="L17110MH1973PLC019786&#10;L85110KA1981PLC013115&#10;U62013MH2023PTC411571&#10;AAA-1234"
-          ></textarea>
+        <div id="emptyState" class="empty-state">
+          <h2>No identifiers decoded yet</h2>
+          <p>
+            Paste CINs or LLPINs above to validate formatting, detect duplicates and lookalike characters (<span class="mono">O</span>/<span class="mono">0</span>, <span class="mono">I</span>/<span class="mono">1</span>), and decode each entry offline.
+          </p>
+          <button type="button" id="emptySampleBtn" class="btn btn-primary">Try Sample Batch</button>
         </div>
 
-        <div class="toolbar">
+        <div id="noMatchesState" class="empty-state hidden">
+          <h2>No rows match the current filter</h2>
+          <p>Try clearing your search query, toggling Hide duplicates, or switching back to the All filter.</p>
+          <button type="button" id="resetFiltersBtn" class="btn">Reset Filters</button>
+        </div>
+
+        <div id="printMeta" class="print-only"></div>
+
+        <div id="tableWrap" class="table-wrap hidden">
+          <table id="resultsTable">
+            <thead>
+              <tr>
+                <th class="sortable" data-sort="lineNo" aria-sort="ascending">
+                  <button type="button" class="sort-btn" data-sort="lineNo" data-label="line number"># <span class="sort-ind" aria-hidden="true">↑</span></button>
+                </th>
+                <th class="sortable" data-sort="normalized" aria-sort="none">
+                  <button type="button" class="sort-btn" data-sort="normalized" data-label="Identifier">Identifier <span class="sort-ind" aria-hidden="true">↕</span></button>
+                </th>
+                <th class="sortable" data-sort="status" aria-sort="none">
+                  <button type="button" class="sort-btn" data-sort="status" data-label="Status">Status <span class="sort-ind" aria-hidden="true">↕</span></button>
+                </th>
+                <th class="sortable" data-sort="entityType" aria-sort="none">
+                  <button type="button" class="sort-btn" data-sort="entityType" data-label="Entity">Entity <span class="sort-ind" aria-hidden="true">↕</span></button>
+                </th>
+                <th>Listed</th>
+                <th class="sortable" data-sort="state" aria-sort="none">
+                  <button type="button" class="sort-btn" data-sort="state" data-label="State / ROC">State / ROC <span class="sort-ind" aria-hidden="true">↕</span></button>
+                </th>
+                <th class="sortable" data-sort="year" aria-sort="none">
+                  <button type="button" class="sort-btn" data-sort="year" data-label="Year">Year <span class="sort-ind" aria-hidden="true">↕</span></button>
+                </th>
+                <th class="sortable" data-sort="companyType" aria-sort="none">
+                  <button type="button" class="sort-btn" data-sort="companyType" data-label="Company Type">Company Type <span class="sort-ind" aria-hidden="true">↕</span></button>
+                </th>
+              </tr>
+            </thead>
+            <tbody id="resultsBody"></tbody>
+          </table>
+        </div>
+
+        <div id="paginationBar" class="pagination hidden">
+          <span id="pageInfo"></span>
           <div class="btn-group">
-            <button type="button" id="decodeBtn" class="btn btn-primary">Decode List</button>
-            <button type="button" id="sampleBtn" class="btn">Load Sample</button>
-            <button type="button" id="pasteBtn" class="btn">Paste</button>
-            <button type="button" id="uploadBtn" class="btn">Upload CSV/TXT</button>
-            <input type="file" id="fileInput" accept=".csv,.txt,.tsv,text/csv,text/plain,text/tab-separated-values" class="hidden" />
-            <button type="button" id="clearBtn" class="btn">Clear</button>
+            <button type="button" id="prevPageBtn" class="btn btn-sm">Previous</button>
+            <div class="page-jump">
+              <label for="pageJumpInput">Page</label>
+              <input type="number" id="pageJumpInput" class="page-jump-input" min="1" step="1" value="1" aria-label="Jump to page number" />
+              <button type="button" id="pageJumpBtn" class="btn btn-sm">Go</button>
+            </div>
+            <button type="button" id="nextPageBtn" class="btn btn-sm">Next</button>
           </div>
-          <span style="font-size:0.78rem;color:var(--muted);">
-            Auto-decodes up to 2,500 lines (processes first 25,000). Click any row or press Enter/Space on the row button to inspect segments.
-          </span>
         </div>
-
-        <div id="largeInputBanner" class="banner warn hidden">
-          <span id="largeInputText"></span>
-          <button type="button" id="decodeNowBtn" class="btn btn-sm btn-primary">Decode Now</button>
-        </div>
-
-        <div id="csvNoticeBanner" class="banner hidden">
-          <span id="csvNoticeText"></span>
-        </div>
-
-        <div id="progressWrap" class="progress-wrap hidden">
-          <div class="progress-track">
-            <div id="progressFill" class="progress-fill"></div>
-          </div>
-          <div id="progressLabel" class="progress-label">Decoding…</div>
-        </div>
-      </div>
-    </section>
-
-    <div id="outdatedBanner" class="banner warn outdated-banner hidden" role="status" aria-live="polite">
-      <span id="outdatedBannerText"></span>
-      <button type="button" id="outdatedDecodeBtn" class="btn btn-sm btn-primary">Decode List</button>
+      </section>
     </div>
-
-    <section id="kpiStrip" class="kpi-grid hidden" role="group" aria-label="Batch summary filters">
-      <button type="button" class="kpi kpi-btn active" data-filter="all" aria-pressed="true" aria-controls="resultsTable">
-        <span class="kpi-label">Total</span><span id="kpiTotal" class="kpi-value">0</span>
-      </button>
-      <button type="button" class="kpi kpi-btn ok" data-filter="Valid" aria-pressed="false" aria-controls="resultsTable">
-        <span class="kpi-label">Valid</span><span id="kpiValid" class="kpi-value">0</span>
-      </button>
-      <button type="button" class="kpi kpi-btn warn" data-filter="Warning" aria-pressed="false" aria-controls="resultsTable">
-        <span class="kpi-label">Warnings</span><span id="kpiWarnings" class="kpi-value">0</span>
-      </button>
-      <button type="button" class="kpi kpi-btn err" data-filter="Invalid" aria-pressed="false" aria-controls="resultsTable">
-        <span class="kpi-label">Invalid</span><span id="kpiInvalid" class="kpi-value">0</span>
-      </button>
-      <button type="button" class="kpi kpi-btn" data-filter="Company" aria-pressed="false" aria-controls="resultsTable">
-        <span class="kpi-label">Companies</span><span id="kpiCompanies" class="kpi-value">0</span>
-      </button>
-      <button type="button" class="kpi kpi-btn" data-filter="LLP" aria-pressed="false" aria-controls="resultsTable">
-        <span class="kpi-label">LLPs</span><span id="kpiLlps" class="kpi-value">0</span>
-      </button>
-      <button type="button" class="kpi kpi-btn" data-filter="Unknown" aria-pressed="false" aria-controls="resultsTable">
-        <span class="kpi-label">Unknown</span><span id="kpiUnknown" class="kpi-value">0</span>
-      </button>
-    </section>
-
-    <section id="resultsCard" class="card">
-      <div id="resultsToolbar" class="results-toolbar hidden">
-        <div class="filter-pills" id="filterPills" role="group" aria-label="Filter decoded results">
-          <button type="button" class="pill-btn active" data-filter="all" aria-pressed="true" aria-controls="resultsTable">All</button>
-          <button type="button" class="pill-btn" data-filter="Valid" aria-pressed="false" aria-controls="resultsTable">Valid</button>
-          <button type="button" class="pill-btn" data-filter="Warning" aria-pressed="false" aria-controls="resultsTable">Warnings</button>
-          <button type="button" class="pill-btn" data-filter="Invalid" aria-pressed="false" aria-controls="resultsTable">Invalid</button>
-          <button type="button" class="pill-btn" data-filter="Company" aria-pressed="false" aria-controls="resultsTable">Companies</button>
-          <button type="button" class="pill-btn" data-filter="LLP" aria-pressed="false" aria-controls="resultsTable">LLPs</button>
-          <button type="button" class="pill-btn" data-filter="Unknown" aria-pressed="false" aria-controls="resultsTable">Unknown</button>
-          <button type="button" class="pill-btn" data-filter="Duplicate" aria-pressed="false" aria-controls="resultsTable">Duplicates</button>
-          <label class="toggle-chip">
-            <input type="checkbox" id="hideDupToggle" />
-            <span>Hide duplicates</span>
-          </label>
-        </div>
-
-        <div class="search-export">
-          <input type="search" id="searchInput" aria-label="Search decoded results" placeholder="Search code, state, type, error…" />
-          <button type="button" id="copyValidBtn" class="btn btn-sm" title="Copies unique Valid IDs only — excludes duplicates, warnings, and invalid rows.">Copy Unique Valid</button>
-          <button type="button" id="copyErrorsBtn" class="btn btn-sm" title="Copies invalid rows with line number and error reasons (tab-separated, formula-safe).">Copy Errors</button>
-          <button type="button" id="exportCsvBtn" class="btn btn-sm">Export CSV</button>
-          <button type="button" id="printBtn" class="btn btn-sm" title="Prints all filtered rows across every page">Print</button>
-        </div>
-
-        <div id="copyHint" class="copy-hint"></div>
-        <span id="filterLiveStatus" class="sr-only" aria-live="polite"></span>
-      </div>
-
-      <div id="emptyState" class="empty-state">
-        <h2>No identifiers decoded yet</h2>
-        <p>
-          Paste CINs or LLPINs above to validate formatting, detect duplicates and lookalike characters (<span class="mono">O</span>/<span class="mono">0</span>, <span class="mono">I</span>/<span class="mono">1</span>), and decode each entry offline.
-        </p>
-        <button type="button" id="emptySampleBtn" class="btn btn-primary">Try Sample Batch</button>
-      </div>
-
-      <div id="noMatchesState" class="empty-state hidden">
-        <h2>No rows match the current filter</h2>
-        <p>Try clearing your search query, toggling Hide duplicates, or switching back to the All filter.</p>
-        <button type="button" id="resetFiltersBtn" class="btn">Reset Filters</button>
-      </div>
-
-      <div id="printMeta" class="print-only"></div>
-
-      <div id="tableWrap" class="table-wrap hidden">
-        <table id="resultsTable">
-          <thead>
-            <tr>
-              <th class="sortable" data-sort="lineNo" aria-sort="ascending">
-                <button type="button" class="sort-btn" data-sort="lineNo" data-label="line number"># <span class="sort-ind" aria-hidden="true">↑</span></button>
-              </th>
-              <th class="sortable" data-sort="normalized" aria-sort="none">
-                <button type="button" class="sort-btn" data-sort="normalized" data-label="Identifier">Identifier <span class="sort-ind" aria-hidden="true">↕</span></button>
-              </th>
-              <th class="sortable" data-sort="status" aria-sort="none">
-                <button type="button" class="sort-btn" data-sort="status" data-label="Status">Status <span class="sort-ind" aria-hidden="true">↕</span></button>
-              </th>
-              <th class="sortable" data-sort="entityType" aria-sort="none">
-                <button type="button" class="sort-btn" data-sort="entityType" data-label="Entity">Entity <span class="sort-ind" aria-hidden="true">↕</span></button>
-              </th>
-              <th>Listed</th>
-              <th class="sortable" data-sort="state" aria-sort="none">
-                <button type="button" class="sort-btn" data-sort="state" data-label="State / ROC">State / ROC <span class="sort-ind" aria-hidden="true">↕</span></button>
-              </th>
-              <th class="sortable" data-sort="year" aria-sort="none">
-                <button type="button" class="sort-btn" data-sort="year" data-label="Year">Year <span class="sort-ind" aria-hidden="true">↕</span></button>
-              </th>
-              <th class="sortable" data-sort="companyType" aria-sort="none">
-                <button type="button" class="sort-btn" data-sort="companyType" data-label="Company Type">Company Type <span class="sort-ind" aria-hidden="true">↕</span></button>
-              </th>
-            </tr>
-          </thead>
-          <tbody id="resultsBody"></tbody>
-        </table>
-      </div>
-
-      <div id="paginationBar" class="pagination hidden">
-        <span id="pageInfo"></span>
-        <div class="btn-group">
-          <button type="button" id="prevPageBtn" class="btn btn-sm">Previous</button>
-          <div class="page-jump">
-            <label for="pageJumpInput">Page</label>
-            <input type="number" id="pageJumpInput" class="page-jump-input" min="1" step="1" value="1" aria-label="Jump to page number" />
-            <button type="button" id="pageJumpBtn" class="btn btn-sm">Go</button>
-          </div>
-          <button type="button" id="nextPageBtn" class="btn btn-sm">Next</button>
-        </div>
-      </div>
-    </section>
   </main>
 
   <footer>
