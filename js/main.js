@@ -1,4 +1,5 @@
 import {
+  CURRENT_YEAR,
   AUTO_DECODE_LIMIT,
   MAX_INPUT_LINES,
   CHUNK_SIZE,
@@ -14,6 +15,50 @@ import {
 } from "./csv-parser.js";
 import { parseRow } from "./validator.js";
 import { downloadCsv, buildErrorsTsv } from "./exporters.js";
+
+const GUIDE_DEMOS = {
+  "cin-listed": {
+    code: "L17110MH1973PLC019786",
+    summary: "A CIN (Corporate Identity Number) is a 21-character code issued by India’s MCA to every registered company. Click or hover any part below to decode it.",
+    segments: [
+      { value: "L", pos: "Pos 1", title: "Listing Status", color: "var(--seg-1)", desc: "L = Listed on a stock exchange; U = Unlisted." },
+      { value: "17110", pos: "Pos 2–6", title: "NIC Industry Code", color: "var(--seg-2)", desc: "5-digit economic activity code (Division 17 here; confirm exact label on MCA)." },
+      { value: "MH", pos: "Pos 7–8", title: "State / ROC", color: "var(--seg-3)", desc: "Jurisdiction code: MH = Maharashtra (ROC Mumbai-I)." },
+      { value: "1973", pos: "Pos 9–12", title: "Incorporation Year", color: "var(--seg-4)", desc: `4-digit year registered (valid range 1850–${CURRENT_YEAR}).` },
+      { value: "PLC", pos: "Pos 13–15", title: "Company Class", color: "var(--seg-5)", desc: "PLC = Public Limited, PTC = Private, OPC = One Person, NPL = Section 8." },
+      { value: "019786", pos: "Pos 16–21", title: "Serial Number", color: "var(--seg-6)", desc: "6-digit sequential registration number assigned by that ROC." }
+    ]
+  },
+  "cin-split": {
+    code: "U62011UW2026PTC000001",
+    summary: "Effective 16 Feb 2026 (S.O. 4850(E)), MCA added five split ROC codes: DC (Delhi-II), UW (UP-II, Noida), MR (Mumbai-II), ME (Nagpur), and WR (Kolkata-II).",
+    segments: [
+      { value: "U", pos: "Pos 1", title: "Listing Status", color: "var(--seg-1)", desc: "U = Unlisted company (shares not traded publicly)." },
+      { value: "62011", pos: "Pos 2–6", title: "NIC Industry Code", color: "var(--seg-2)", desc: "Custom software development (NIC-2008)." },
+      { value: "UW", pos: "Pos 7–8", title: "2026 Split ROC", color: "var(--seg-3)", desc: "UW = Uttar Pradesh (ROC UP-II, Noida), split code effective 16 Feb 2026." },
+      { value: "2026", pos: "Pos 9–12", title: "Incorporation Year", color: "var(--seg-4)", desc: "4-digit incorporation year." },
+      { value: "PTC", pos: "Pos 13–15", title: "Company Class", color: "var(--seg-5)", desc: "PTC = Private Limited Company (generally cannot be Listed)." },
+      { value: "000001", pos: "Pos 16–21", title: "Serial Number", color: "var(--seg-6)", desc: "6-digit sequential ROC registration serial." }
+    ]
+  },
+  "llpin": {
+    code: "AAA-1234",
+    summary: "An LLPIN (Limited Liability Partnership Identification Number) is a sequential 7-character alphanumeric code—it does not encode state, year, listing, or industry.",
+    segments: [
+      { value: "AAA", pos: "Pos 1–3", title: "Letter Prefix", color: "var(--seg-1)", desc: "3 uppercase letters assigned sequentially across India." },
+      { value: "-", pos: "Separator", title: "Optional Hyphen", color: "var(--seg-3)", desc: "Optional on paste—inputs like AAA1234 normalize automatically to AAA-1234." },
+      { value: "1234", pos: "Pos 4–7", title: "Sequential Digits", color: "var(--seg-4)", desc: "4-digit serial number (0001–9999 per prefix)." }
+    ]
+  },
+  "fcrn": {
+    code: "F01234",
+    summary: "An FCRN identifies a foreign company operating a place of business in India. The decoder treats it as a Warning rather than Invalid because it isn’t a domestic CIN or LLPIN.",
+    segments: [
+      { value: "F", pos: "Pos 1", title: "Foreign Marker", color: "var(--seg-5)", desc: "Leading letter F flags a Foreign Company Registration Number." },
+      { value: "01234", pos: "Digits", title: "Serial Number", color: "var(--seg-6)", desc: "Typically 5 digits (decoder recognizes F followed by 3–10 digits)." }
+    ]
+  }
+};
 
 const state = {
   allRows: [],
@@ -34,12 +79,29 @@ const state = {
   isPrinting: false,
   copyFeedbackTimer: null,
   copyErrFeedbackTimer: null,
+  guideDemoTimer: null,
+  guideOpen: false,
+  guideTab: "cin-listed",
+  guideActiveSeg: 0,
   csvMeta: null,
   parseCache: { raw: null, result: null }
 };
 
 const els = {
   themeBtn: document.getElementById("themeBtn"),
+  navGuideBtn: document.getElementById("navGuideBtn"),
+  heroGuideBtn: document.getElementById("heroGuideBtn"),
+  heroOrbBtn: document.getElementById("heroOrbBtn"),
+  heroStartBtn: document.getElementById("heroStartBtn"),
+  decoderWorkspace: document.getElementById("decoderWorkspace"),
+  decoderSplit: document.getElementById("decoderSplit"),
+  guideToggleBtn: document.getElementById("guideToggleBtn"),
+  guideToggleLabel: document.getElementById("guideToggleLabel"),
+  guideSlot: document.getElementById("guideSlot"),
+  guideCloseBtn: document.getElementById("guideCloseBtn"),
+  guideTabs: document.getElementById("guideTabs"),
+  guidePanelBody: document.getElementById("guidePanelBody"),
+  guideTryDemoBtn: document.getElementById("guideTryDemoBtn"),
   batchInput: document.getElementById("batchInput"),
   dropZone: document.getElementById("dropZone"),
   lineMeta: document.getElementById("lineMeta"),
@@ -107,6 +169,7 @@ function el(tag, attrs = {}, children = []) {
   return node;
 }
 
+// === THEME ===
 function applyTheme(mode) {
   document.documentElement.setAttribute("data-theme", mode);
   els.themeBtn.textContent = mode === "dark" ? "Light mode" : "Dark mode";
@@ -117,6 +180,135 @@ els.themeBtn.addEventListener("click", () => {
   applyTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark");
 });
 
+// === INTERACTIVE CIN & LLPIN GUIDE ===
+function renderGuidePanel() {
+  const demo = GUIDE_DEMOS[state.guideTab] || GUIDE_DEMOS["cin-listed"];
+
+  els.guideTabs.querySelectorAll(".guide-tab").forEach((tab) => {
+    const active = tab.dataset.demo === state.guideTab;
+    tab.classList.toggle("active", active);
+    tab.setAttribute("aria-selected", String(active));
+  });
+
+  const strip = el("div", { className: "guide-demo-strip" });
+  const list = el("div", { className: "guide-seg-list" });
+
+  function setActiveSegment(idx) {
+    state.guideActiveSeg = idx;
+    strip.querySelectorAll(".guide-char-btn").forEach((b, i) => {
+      b.classList.toggle("active", i === idx);
+      b.setAttribute("aria-pressed", String(i === idx));
+    });
+    list.querySelectorAll(".guide-seg-item").forEach((card, i) => {
+      card.classList.toggle("active", i === idx);
+    });
+  }
+
+  demo.segments.forEach((seg, idx) => {
+    const charBtn = el("button", {
+      type: "button",
+      className: `guide-char-btn${idx === state.guideActiveSeg ? " active" : ""}`,
+      style: `--seg-color:${seg.color};`,
+      "aria-pressed": String(idx === state.guideActiveSeg)
+    }, [
+      el("span", { className: "gc-code", text: seg.value }),
+      el("span", { className: "gc-pos", text: seg.pos })
+    ]);
+
+    charBtn.addEventListener("click", () => setActiveSegment(idx));
+    charBtn.addEventListener("mouseenter", () => setActiveSegment(idx));
+    charBtn.addEventListener("focus", () => setActiveSegment(idx));
+    strip.appendChild(charBtn);
+
+    const segCard = el("div", {
+      className: `guide-seg-item${idx === state.guideActiveSeg ? " active" : ""}`,
+      style: `--seg-color:${seg.color};`
+    }, [
+      el("div", { className: "guide-seg-item-head" }, [
+        el("span", { className: "guide-seg-item-title", text: seg.title }),
+        el("span", { className: "guide-seg-item-val", text: seg.value })
+      ]),
+      el("p", { className: "guide-seg-item-desc", text: seg.desc })
+    ]);
+
+    segCard.addEventListener("click", () => setActiveSegment(idx));
+    segCard.addEventListener("mouseenter", () => setActiveSegment(idx));
+    list.appendChild(segCard);
+  });
+
+  els.guidePanelBody.replaceChildren(
+    el("p", { className: "guide-summary", text: demo.summary }),
+    strip,
+    list
+  );
+}
+
+function setGuideOpen(open, { scrollIntoView = false, focusClose = false, returnFocus = false } = {}) {
+  state.guideOpen = open;
+  els.decoderSplit.classList.toggle("guide-open", open);
+  els.guideToggleBtn.setAttribute("aria-expanded", String(open));
+  els.guideToggleBtn.classList.toggle("active", open);
+  els.guideToggleLabel.textContent = open
+    ? "Hide CIN & LLPIN Guide"
+    : "What is a CIN & LLPIN?";
+  els.guideSlot.setAttribute("aria-hidden", String(!open));
+
+  if (open) {
+    els.guideSlot.removeAttribute("inert");
+    renderGuidePanel();
+    if (scrollIntoView) {
+      els.decoderWorkspace.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+    if (focusClose) {
+      setTimeout(() => els.guideCloseBtn.focus({ preventScroll: true }), 120);
+    }
+  } else {
+    els.guideSlot.setAttribute("inert", "");
+    if (returnFocus) els.guideToggleBtn.focus();
+  }
+}
+
+els.guideToggleBtn.addEventListener("click", () => {
+  setGuideOpen(!state.guideOpen);
+});
+els.guideCloseBtn.addEventListener("click", () => {
+  setGuideOpen(false, { returnFocus: true });
+});
+[els.navGuideBtn, els.heroGuideBtn, els.heroOrbBtn].forEach((btn) => {
+  btn.addEventListener("click", () => {
+    setGuideOpen(true, { scrollIntoView: true, focusClose: true });
+  });
+});
+els.heroStartBtn.addEventListener("click", (e) => {
+  e.preventDefault();
+  els.decoderWorkspace.scrollIntoView({ behavior: "smooth", block: "start" });
+  setTimeout(() => els.batchInput.focus({ preventScroll: true }), 320);
+});
+els.guideTabs.addEventListener("click", (e) => {
+  const tab = e.target.closest(".guide-tab");
+  if (!tab) return;
+  state.guideTab = tab.dataset.demo;
+  state.guideActiveSeg = 0;
+  renderGuidePanel();
+});
+els.guideTryDemoBtn.addEventListener("click", () => {
+  const demo = GUIDE_DEMOS[state.guideTab] || GUIDE_DEMOS["cin-listed"];
+  els.batchInput.value = demo.code;
+  runDecode();
+  if (state.guideDemoTimer) clearTimeout(state.guideDemoTimer);
+  els.guideTryDemoBtn.textContent = "Decoded below!";
+  state.guideDemoTimer = setTimeout(() => {
+    els.guideDemoTimer = null;
+    els.guideTryDemoBtn.textContent = "Try Demo in Decoder";
+  }, 1500);
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && state.guideOpen) {
+    setGuideOpen(false, { returnFocus: true });
+  }
+});
+
+// === DECODER PIPELINE ===
 function parseInputCached(rawText) {
   if (state.parseCache.raw === rawText && state.parseCache.result) {
     return state.parseCache.result;
@@ -210,7 +402,7 @@ function syncActionButtons() {
   if (state.allRows.length > 0) {
     const dupScope = state.hideDuplicates ? " (duplicates hidden)" : "";
     els.copyHint.textContent =
-      `Copy Unique Valid copies ${s.validUnique.toLocaleString()} Valid ${s.validUnique === 1 ? "ID" : "IDs"} only — excludes ${s.validDuplicates.toLocaleString()} valid ${s.validDuplicates === 1 ? "duplicate" : "duplicates"}, ${s.warnings.toLocaleString()} ${s.warnings === 1 ? "warning" : "warnings"}, and ${s.invalid.toLocaleString()} invalid. Copy Errors copies ${errorRows.length.toLocaleString()} invalid ${errorRows.length === 1 ? "row" : "rows"}${dupScope} as tab-separated text (line, input, errors; formula-safe).`;
+      `Copy Unique Valid copies ${s.validUnique.toLocaleString()} Valid ${s.validUnique === 1 ? "ID" : "IDs"} only — excludes ${s.validDuplicates.toLocaleString()} valid ${s.validDuplicates === 1 ? "duplicate" : "duplicates"}, ${s.warnings.toLocaleString()} ${s.warnings === 1 ? "warning" : "warnings"}, and ${s.invalid.toLocaleString()} invalid. Copy Errors copies ${errorRows.length.toLocaleString()} invalid ${errorRows.length === 1 ? "row" : "rows"}${dupScope} as formula-safe TSV (line, input, errors).`;
   } else {
     els.copyHint.textContent = "";
   }
@@ -245,10 +437,13 @@ function updateLineMeta() {
     : `${recordCount.toLocaleString()} ${unit}`;
 
   if (parsed.hasMultiline && recordCount > 0) {
-    els.lineMeta.textContent =
-      `${recordCount.toLocaleString()} ${unit} (${parsed.physicalLineCount.toLocaleString()} lines)`;
+    els.lineMeta.textContent = headerRows > 0
+      ? `${dataRowCount.toLocaleString()} ${dataUnit} (1 header, ${parsed.physicalLineCount.toLocaleString()} lines)`
+      : `${recordCount.toLocaleString()} ${unit} (${parsed.physicalLineCount.toLocaleString()} lines)`;
   } else {
-    els.lineMeta.textContent = `${recordCount.toLocaleString()} ${unit}`;
+    els.lineMeta.textContent = headerRows > 0
+      ? `${dataRowCount.toLocaleString()} ${dataUnit} (${recordCount.toLocaleString()} lines)`
+      : `${recordCount.toLocaleString()} ${unit}`;
   }
 
   if (isOverLimit) {
@@ -743,7 +938,7 @@ async function handleFile(file) {
   handleInputChange();
 }
 
-// Events
+// === EVENTS ===
 window.addEventListener("beforeprint", enterPrintMode);
 window.addEventListener("afterprint", exitPrintMode);
 
