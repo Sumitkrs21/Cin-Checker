@@ -1,6 +1,8 @@
 # CIN & LLPIN Batch Decoder — FileSure
 
-A zero-dependency, single-file web utility designed for chartered accountants, corporate lawyers, and business owners to validate and decode batches of Indian **Corporate Identity Numbers (CIN)** and **Limited Liability Partnership Identification Numbers (LLPIN)** locally in the browser.
+**Live Demo:** [cin-checker-six-mauve.vercel.app](https://cin-checker-six-mauve.vercel.app)
+
+A zero-dependency, modular web utility (plain HTML, CSS, and native ES modules) designed for chartered accountants, corporate lawyers, and business owners to validate and decode batches of Indian **Corporate Identity Numbers (CIN)** and **Limited Liability Partnership Identification Numbers (LLPIN)** locally in the browser.
 
 > **Important:** This tool validates **identifier syntax and embedded MCA code rules only**. It runs entirely client-side with no backend requests, so it does not confirm whether an entity is currently `Active`, `Struck Off`, or filing on time. Always verify live corporate status, directors, and charges on [mca.gov.in](https://www.mca.gov.in/) (*MCA Services → FO Services → Find CIN / Master Data Services*).
 
@@ -8,7 +10,7 @@ A zero-dependency, single-file web utility designed for chartered accountants, c
 
 ## Features
 
-- **Single-file, local execution:** Everything lives in `index.html` with no build step, framework, CDN dependencies, or outbound network calls—sensitive client spreadsheets stay on the user's device.
+- **Zero-dependency, modular architecture:** Clean separation across `index.html`, `styles.css`, and five native ES modules under `js/` with no framework, bundler, CDN dependencies, or outbound network calls—sensitive client spreadsheets stay on the user's device.
 - **Batch validation & decoding:** Handles single-column pastes, drag-and-drop uploads (`.csv`, `.txt`, `.tsv`), and multi-column delimited files with automatic delimiter detection (`,`, `\t`, `;`).
 - **Per-position error diagnostics:** Flags exact 1-based failing positions, offending characters, and common lookalike substitutions (`O`/`Q`/`D` → `0`, `I`/`L` → `1`, `Z` → `2`, `S` → `5`, `B` → `8`) for 21-character near-CIN strings starting with `L` or `U`.
 - **Up-to-date ROC & company class tables:** Covers the five MCA split ROC codes notified effective **16 February 2026** under **S.O. 4850(E)**, legacy ROC warnings (`OR`, `TG`, `UR`), and all 12 domestic company class codes.
@@ -18,7 +20,27 @@ A zero-dependency, single-file web utility designed for chartered accountants, c
   - **Export CSV:** Exports all filtered rows with RFC 4180 quoting, formula-injection neutralization (`=`, `+`, `-`, `@`, `\t`, `\r`), and a UTF-8 BOM (`\uFEFF`) for Excel compatibility.
   - **Print:** Expands to print **all filtered rows across every page** in a repeating-header table (even from narrow mobile viewports), then restores the paginated view after print preview closes.
 - **Scale safeguards:** Auto-decodes up to **2,500** rows (`220 ms` debounce), pauses auto-decode above `2,500` rows while dimming stale results and locking copy/export/print until **Decode List** is clicked, processes chunks of `400` rows with a progress bar, and caps decoding at **25,000 data rows** (excluding any skipped header row) while reporting how many extra records were skipped.
-- **Responsive & keyboard-accessible UI:** Desktop table converts to stacked cards below `768px`, light/dark theme follows system preference with manual toggle, clickable KPI cards sync with filter pills (`aria-pressed`, `aria-controls`), and Upload, column sorting (`aria-sort`), and row expansion (`aria-expanded`, focus retention, `role="region"` drawers) operate via native `<button>` controls with `aria-live="polite"` status announcements.
+- **Responsive & keyboard-accessible UI:** Stacked desktop results toolbar keeps filter pills, search + action buttons (matched heights), and the reconciliation note on three clean rows; below `768px`, the table switches to stacked cards; light/dark theme follows system preference with a manual toggle; clickable KPI cards sync with filter pills (`aria-pressed`, `aria-controls`); and Upload, column sorting (`aria-sort`), and row expansion (`aria-expanded`, focus retention, `role="region"` drawers) operate via native `<button>` controls with `aria-live="polite"` status announcements.
+
+---
+
+## Project Structure
+
+```text
+Cin-Checker/
+├── index.html          # Semantic HTML shell linking styles.css and js/main.js
+├── styles.css          # Theme variables, stacked toolbar, responsive card table, print CSS
+├── js/
+│   ├── constants.js    # Limits, regexes, ROC/class/NIC dicts, header vocab, sample input
+│   ├── validator.js    # Prefix stripping, entity classification, per-position decoder
+│   ├── csv-parser.js   # BOM strip, delimiter detection, RFC 4180 parser, header rules
+│   ├── exporters.js    # Formula-safe CSV/TSV builders and file download helper
+│   └── main.js         # App state, DOM rendering, filters, pagination, print & events
+└── README.md
+```
+
+**Module import graph (one-way, no circular imports):**
+`constants.js` → `validator.js` → `csv-parser.js` → `main.js`, with `exporters.js` → `main.js`.
 
 ---
 
@@ -76,51 +98,53 @@ Leading labels matching `CIN:`, `LLPIN -`, `FCRN:`, `ID:`, or `=` (with `:`, `=`
 
 ## Iterative Review & Steering Log
 
-Built and refined across targeted review passes without redesigning the UI:
+Built and refined across targeted review passes without redesigning the core UI:
 
 1. **Core bug fixes:** Replaced hardcoded `2026` with dynamic `new Date().getFullYear()` (and dynamic next-year sample), added explicit warning reasons for legacy ROC codes (`OR`, `TG`, `UR`), and switched junk strings like `SHORT123` from `Company` to `Unknown`.
 2. **Input & CSV hardening:** Upgraded from first-column `.split(",")` to quote-aware multiline CSV parsing with `,`/`\t`/`;` detection, spaced/punctuated/parenthetical header matching, data-column priority over score-2 `REG NO` headers, and the `> 2,500`-line outdated-results lock.
 3. **Print, accessibility & clarity:** Added `beforeprint`/`afterprint` rendering for all filtered rows, native keyboard row-toggle buttons with `aria-expanded` / `aria-controls` / focus restoration, `role="group"` + `aria-pressed` filter pills, `aria-live` status updates, and `Copy Unique Valid (N)` reconciliation copy.
 4. **Regression restoration & safety:** Restored `CIN:`, `LLPIN -`, `FCRN:`, `ID:`, and `=` prefix stripping; restored near-CIN per-position errors and segment chips; restored clickable KPI filters, `Hide duplicates`, `Copy Errors`, page jump, UTF-8 CSV BOM, `FCRN` as Warning, and keyboard Upload/sort buttons; added TSV formula/tab/newline sanitization and `HEADER_VOCAB` word-level checks (excluding `NO`); updated the `25,000`-row cap, banners, and progress bar to report data rows excluding any skipped header.
+5. **Modular refactor & toolbar polish:** Split the single-file build into `index.html`, `styles.css`, and five ES modules under `js/`, and stacked `.results-toolbar` into clean rows so the search input and all four action buttons align on desktop.
 
 ---
 
-## Project Structure
+## Running Locally
 
-```text
-filesure-cin-checker/
-├── index.html    # Complete self-contained application (HTML, CSS, JS)
-└── README.md
-```
+Because the app uses native ES modules (`<script type="module">`), browsers generally block imports when `index.html` is opened directly via `file://` due to CORS rules. Serve the folder over local HTTP instead:
 
----
+- **VS Code Live Server:** Install the **Live Server** extension, right-click `index.html`, and choose **Open with Live Server** (opens at `http://127.0.0.1:5500/index.html`).
+- **Python:**
+  ```bash
+  python -m http.server 8000
+  ```
+- **Node.js:**
+  ```bash
+  npx serve .
+  ```
 
-## Usage & Local Testing
+Open the printed `http://localhost:...` URL, paste CINs/LLPINs one per line, click **Load Sample**, or upload/drop a `.csv`, `.txt`, or `.tsv` file. Click any row (or press `Enter`/`Space` on its `#` toggle button) to inspect the 6 decoded segments, errors, warnings, and notes.
 
-1. Open `index.html` directly in any modern desktop or mobile browser (or serve the folder over HTTP with `npx serve`).
-2. Paste CINs/LLPINs one per line, click **Load Sample**, or upload/drop a `.csv`, `.txt`, or `.tsv` file.
-3. Click any row (or press `Enter`/`Space` on its `#` toggle button) to inspect the 6 decoded segments, errors, warnings, and notes.
+### Manual Verification Cases
 
-### Sample Test Cases Verified Manually in Browser DevTools
-
+- **Sample batch (`Load Sample`):** `14` lines decoded — **Total** `14`, **Valid** `6`, **Warnings** `5`, **Invalid** `3`, **Companies** `11`, **LLPs** `2`, **Unknown** `1`, with `Copy Unique Valid (5)` and `Copy Errors (3)`.
 - **Header + 25,000 rows (`Name,CIN` + 25,000 data rows):** Header `"CIN"` skipped from column 2; **Total** `25,000`, `0` skipped, banner reads `Decoded 25,000 data rows (header skipped; auto-decode stays paused above 2,500 lines).`
 - **Header + 25,001 rows:** Pre-decode banner reports `25,001 data rows, header skipped` and `skip 1`; post-decode **Total** is `25,000` with `skipped 1`.
 - **Header false-positive guards:** `Acme,No ID`, `Acme,No Name`, and `Acme,ID not found` (line 1 followed by a valid CIN on line 2) are retained as Invalid `Unknown` rows (`NOID`, `NONAME`, and `NOTFOUND` with `ID` prefix stripped), while `Client Name,MCA Ref` and `Client Name,CIN No` skip line 1 cleanly.
 - **Responsive layout (`375 × 667`):** Tested a 60-row mixed batch (`Total 60`, `Valid 35`, `Warnings 15`, `Invalid 10`, `Companies 40`, `LLPs 10`, `Unknown 10`) with no horizontal overflow and no DevTools console errors observed.
 
-*(Automated unit/E2E tests are not bundled yet; before production submission, run a final pass on multi-page `Ctrl+P` print preview, scrolled mobile cards/drawer, and pasting `Copy Errors` output into Excel or Google Sheets.)*
+*(Automated unit/E2E tests are not bundled yet; a final manual check is recommended for multi-page `Ctrl+P` print preview, scrolled mobile cards/drawer, and pasting `Copy Errors` output into Excel or Google Sheets.)*
 
 ---
 
 ## Known Limitations & Potential Next Steps
 
-- **No live MCA registry lookup:** Format validation only. To show live `Active`/`Struck Off` status and directors in production, add a serverless proxy (e.g., Vercel `api/check.js`) calling an authorized MCA API or the `data.gov.in` RoC-wise Company Master Data snapshot (`4dbe5667-7b6b-41d7-82af-211562424d9a`) so API keys remain server-side.
+- **No live MCA registry lookup:** Format validation only. To display live `Active`/`Struck Off` status and directors in production, add a server-side proxy calling an authorized MCA API or the `data.gov.in` RoC-wise Company Master Data dataset so API keys remain server-side.
 - **Partial NIC lookup table:** `KNOWN_NIC` maps 8 common codes (`62011`, `62013`, `72900`, `74999`, `64200`, `46900`, `47110`, `85110`); other valid 5-digit codes display their division prefix only.
 - **Conservative header vocabulary:** Unusual unrecognised headers containing words outside `HEADER_VOCAB` or ending in `No` (e.g., `"MCA Ref No"`) stay as one Invalid row rather than risking silently dropping a real entity.
-- **Not included in this build:** Manual CSV column override dropdown, `localStorage` persistence for the dark/light toggle, per-row copy button, and automated Playwright/Jest tests.
+- **Minor visual & feature gaps:** 21-character CINs can wrap mid-code in narrow desktop viewports due to `word-break: break-all` on `.id-cell`; also not included in this build are a manual CSV column override dropdown, `localStorage` persistence for the dark/light toggle, a per-row copy button, and automated unit/E2E tests.
 
 ---
 
 ## Author
 
-**Sumit Kumar** — [GitHub (@Sumitkrs21)](https://github.com/Sumitkrs21)
+**Sumit Kumar** — [GitHub (@Sumitkrs21)](https://github.com/Sumitkrs21) · [Repository](https://github.com/Sumitkrs21/Cin-Checker)
